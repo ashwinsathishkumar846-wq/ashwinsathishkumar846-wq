@@ -38,7 +38,7 @@ class ProtocolTest {
         SetFocus(FocusMode.POINT, 0.2f, 0.8f), SetFlash(true), SetResolution(VideoResolution.UHD), SetFps(24), UpdateScript(script),
         UpdateCursor(PromptCursor("s", 3, tokenIndex = 7)), UpdateScrollSpeed(120), SetPromptMode(PromptMode.AUTO), PauseTeleprompter,
         ResumeTeleprompter, RequestCameraStatus, RequestStream("x", MonitorQuality.HIGH), Ack("id", CommandError(ErrorCode.UNSUPPORTED, "no")),
-        Snapshot("s", 3), ScriptEvent(script), RtcOffer("x", "sdp"), RtcAnswer("x", "sdp"), RtcIce("x", "0", 0, "candidate"), RequestScript,
+        Snapshot("s", 3), ScriptEvent(script), RtcOffer("x", "sdp"), RtcAnswer("x", "sdp"), RtcIce("x", "0", 0, "candidate"), RtcClose("x"), RequestScript,
         PromptControlEvent(PromptControl()), Ping(1), Pong(1), Bye(ByeReason.USER), ResumeTicket("secret", 5),
     )
 
@@ -111,17 +111,19 @@ class ProtocolTest {
 
     // ------------------------------------------------------------------ security
 
-    private fun handshake(clientSecret: String, serverSecret: String): Pair<HandshakeKeys, HandshakeKeys> {
+    private fun handshake(clientSecret: String, serverSecret: String, typed: Boolean = false): Pair<HandshakeKeys, HandshakeKeys> {
         val c = HandshakeKeys.ephemeral(); val s = HandshakeKeys.ephemeral(); val t = "transcript".toByteArray()
-        return HandshakeKeys.derive(c, s.public.encoded, clientSecret, t) to HandshakeKeys.derive(s, c.public.encoded, serverSecret, t)
+        return HandshakeKeys.derive(c, s.public.encoded, clientSecret, typed, t) to HandshakeKeys.derive(s, c.public.encoded, serverSecret, typed, t)
     }
 
     @Test fun `only the right secret authenticates`() {
-        val (c, s) = handshake("ABCD2345", "ABCD2345")
-        assertTrue(s.verifyClient(c.clientProof())); assertTrue(c.verifyServer(s.serverProof()))
-        assertFalse("a proof cannot be reflected", s.verifyClient(s.serverProof()))
-        val (c2, s2) = handshake("ABCD2346", "ABCD2345")
-        assertFalse(s2.verifyClient(c2.clientProof()))
+        for (typed in listOf(true, false)) {
+            val (c, s) = handshake("ABCD2345", "ABCD2345", typed)
+            assertTrue(s.verifyClient(c.clientProof())); assertTrue(c.verifyServer(s.serverProof()))
+            assertFalse("a proof cannot be reflected", s.verifyClient(s.serverProof()))
+            val (c2, s2) = handshake("ABCD2346", "ABCD2345", typed)
+            assertFalse(s2.verifyClient(c2.clientProof()))
+        }
     }
 
     @Test fun `tampered replayed and reflected frames are rejected`() {
@@ -136,7 +138,7 @@ class ProtocolTest {
     }
 
     @Test fun `invalid public keys are refused`() {
-        assertThrows(ChannelException::class.java) { HandshakeKeys.derive(HandshakeKeys.ephemeral(), ByteArray(91), "k", ByteArray(0)) }
+        assertThrows(ChannelException::class.java) { HandshakeKeys.derive(HandshakeKeys.ephemeral(), ByteArray(91), "k", false, ByteArray(0)) }
     }
 
     @Test fun `typed codes tolerate formatting`() {

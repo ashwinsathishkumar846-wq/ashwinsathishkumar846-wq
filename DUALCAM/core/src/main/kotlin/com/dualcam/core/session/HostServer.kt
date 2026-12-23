@@ -214,7 +214,7 @@ class HostServer(
         c.method = m.method
         c.info = PeerInfo(m.clientId, m.name.filter { !it.isISOControl() }.take(60).ifBlank { "Controller" }, c.ws.remoteSocketAddress?.address?.hostAddress.orEmpty())
         try {
-            c.keys = HandshakeKeys.derive(pair, unb64(m.pub), secret, (raw + "\n" + challenge).toByteArray())
+            c.keys = HandshakeKeys.derive(pair, unb64(m.pub), secret, m.method == AuthMethod.CODE, (raw + "\n" + challenge).toByteArray())
         } catch (_: Exception) {
             return reject(c, RejectCode.NOT_AUTHORISED)
         }

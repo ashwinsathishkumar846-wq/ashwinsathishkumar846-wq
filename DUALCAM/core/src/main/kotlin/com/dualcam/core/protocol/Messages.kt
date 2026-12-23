@@ -100,6 +100,9 @@ data class Snapshot(
 @Serializable @SerialName("RTC_ICE")
 data class RtcIce(val streamId: String, val sdpMid: String, val sdpMLineIndex: Int, val candidate: String) : Message
 
+/** The secondary no longer shows the monitor, so the primary can stop encoding it. */
+@Serializable @SerialName("RTC_CLOSE") data class RtcClose(val streamId: String) : Message
+
 /** Lets the secondary come back after a network loss or restart without pairing again. Encrypted in transit. */
 @Serializable @SerialName("RESUME_TICKET")
 data class ResumeTicket(val secret: String, val expiresAt: Long) : Message {

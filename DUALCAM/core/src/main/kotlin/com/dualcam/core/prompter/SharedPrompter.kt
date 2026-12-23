@@ -52,7 +52,8 @@ class SharedPrompter(
     /** Makes a script active on this phone and returns the payload to send to the other one. */
     @Synchronized
     fun activate(scriptId: String, title: String, language: String, text: String): ScriptPayload {
-        val version = (_state.value.script?.version ?: 0) + 1
+        // Based on the time, so that after both phones were used separately the latest choice wins.
+        val version = maxOf((_state.value.script?.version ?: 0) + 1, clock())
         val payload = ScriptPayload(scriptId, version, title, language, text, role)
         install(payload)
         return payload

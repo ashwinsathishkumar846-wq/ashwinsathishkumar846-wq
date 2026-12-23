@@ -303,7 +303,7 @@ class ControllerClient(
                     if (target.sessionId != null && m.sid != target.sessionId) return done(Outcome.Unreachable) // another phone took this address
                     name = m.name
                     sid = m.sid
-                    val k = runCatching { HandshakeKeys.derive(pair, unb64(m.pub), target.secret, (hello + "\n" + message).toByteArray()) }
+                    val k = runCatching { HandshakeKeys.derive(pair, unb64(m.pub), target.secret, target.method == AuthMethod.CODE, (hello + "\n" + message).toByteArray()) }
                         .getOrNull() ?: return done(Outcome.Unreachable)
                     keys = k
                     send(HandshakeCodec.encode(Proof(b64(k.clientProof()))))

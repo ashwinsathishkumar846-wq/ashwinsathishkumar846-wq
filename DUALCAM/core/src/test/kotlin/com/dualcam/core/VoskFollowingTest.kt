@@ -21,7 +21,7 @@ import kotlin.math.abs
 /**
  * End to end with the real offline recogniser: audio file -> silence gate -> Vosk -> tracker.
  * Needs DUALCAM_VOSK_MODEL (unpacked model) and DUALCAM_SPEECH_WAV (16 kHz mono recording of the
- * passage below). Skipped when they are not set. docs/TEST_REPORT.md shows how to create them.
+ * passage below). Skipped when they are not set. docs/SETUP.md describes the setup.
  */
 class VoskFollowingTest {
     private val script = ScriptIndex.build(

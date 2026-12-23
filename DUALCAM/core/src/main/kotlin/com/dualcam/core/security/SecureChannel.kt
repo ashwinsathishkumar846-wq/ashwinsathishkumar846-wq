@@ -72,8 +72,13 @@ class HandshakeKeys private constructor(
             generateKeyPair()
         }
 
-        /** @param transcript everything both sides said before this point */
-        fun derive(own: KeyPair, peerPublic: ByteArray, secret: String, transcript: ByteArray): HandshakeKeys {
+        /**
+         * @param typed true for the short code a person types. It is stretched, so that it cannot be
+         *   guessed from a captured handshake while it is still valid. Tokens and tickets are long
+         *   random keys and need no stretching, which would only slow down reconnecting.
+         * @param transcript everything both sides said before this point
+         */
+        fun derive(own: KeyPair, peerPublic: ByteArray, secret: String, typed: Boolean, transcript: ByteArray): HandshakeKeys {
             val peer = try {
                 KeyFactory.getInstance("EC").generatePublic(X509EncodedKeySpec(peerPublic)) as ECPublicKey
             } catch (_: Exception) {
@@ -86,12 +91,15 @@ class HandshakeKeys private constructor(
                 init(own.private); doPhase(peer, true); generateSecret()
             }
             val hash = MessageDigest.getInstance("SHA-256").digest(transcript)
-            val stretched = SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256")
-                .generateSecret(PBEKeySpec(secret.toCharArray(), hash, 60_000, 256)).encoded
-            val prk = hmac(hash, shared + stretched)
+            val pairing = if (typed) {
+                SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256").generateSecret(PBEKeySpec(secret.toCharArray(), hash, TYPED_CODE_ROUNDS, 256)).encoded
+            } else hmac(hash, secret.toByteArray())
+            val prk = hmac(hash, shared + pairing)
             fun key(label: String) = hmac(prk, label.toByteArray() + 1)
             return HandshakeKeys(key("dualcam client proof"), key("dualcam server proof"), key("dualcam c2s"), key("dualcam s2c"), hash)
         }
+
+        private const val TYPED_CODE_ROUNDS = 10_000
 
         private fun onCurve(k: ECPublicKey): Boolean {
             val p = (k.params.curve.field as? java.security.spec.ECFieldFp ?: return false).p
