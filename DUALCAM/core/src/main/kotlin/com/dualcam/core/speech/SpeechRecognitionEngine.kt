@@ -1,0 +1,33 @@
+package com.dualcam.core.speech
+
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.StateFlow
+
+/** Recogniser output. [text] is the whole open utterance so far, not only the new words. */
+data class SpeechHypothesis(val text: String, val isFinal: Boolean, val timestampMs: Long) {
+    override fun toString() = "SpeechHypothesis(chars=${text.length}, final=$isFinal)" // never log speech
+}
+
+sealed interface SpeechEngineState {
+    data object Idle : SpeechEngineState
+    data object Preparing : SpeechEngineState
+    data object Listening : SpeechEngineState
+    data class Failed(val reason: Reason, val detail: String) : SpeechEngineState
+
+    enum class Reason { MODEL_MISSING, MODEL_INVALID, MICROPHONE_UNAVAILABLE, PERMISSION, INTERNAL }
+}
+
+/**
+ * Offline streaming speech recogniser. The teleprompter only depends on this interface, so the
+ * provider can be replaced without touching tracking or synchronisation.
+ */
+interface SpeechRecognitionEngine {
+    val state: StateFlow<SpeechEngineState>
+    val hypotheses: Flow<SpeechHypothesis>
+    /** Microphone level in 0..1 for the UI. */
+    val level: StateFlow<Float>
+
+    /** Loads the model for [language] and starts listening. Failures are reported through [state]. */
+    fun start(language: String)
+    fun stop()
+}
