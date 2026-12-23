@@ -47,12 +47,14 @@ class RecordingVerifier @Inject constructor(@ApplicationContext private val cont
         }
         val (name, size) = context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME, OpenableColumns.SIZE), null, null, null)
             ?.use { c -> if (c.moveToFirst()) c.getString(0).orEmpty() to c.getLong(1) else null } ?: ("" to 0L)
+        // The gallery entry can be older than the end of the file.
+        val fileSize = runCatching { context.contentResolver.openFileDescriptor(uri, "r")?.use { it.statSize } }.getOrNull() ?: 0L
 
         val width = v.getInteger(MediaFormat.KEY_WIDTH)
         val height = v.getInteger(MediaFormat.KEY_HEIGHT)
         val fps = if (durationMs > 0) frames * 1000f / durationMs else 0f
         RecordingReport(
-            fileName = name, width = width, height = height, fps = fps, durationMs = durationMs, sizeBytes = size,
+            fileName = name, width = width, height = height, fps = fps, durationMs = durationMs, sizeBytes = maxOf(size, fileSize),
             hasAudio = hasAudio, videoMime = v.getString(MediaFormat.KEY_MIME).orEmpty(),
             warnings = warnings(width, height, fps, durationMs, hasAudio, wanted, wantedFps, wantedAudio),
         )

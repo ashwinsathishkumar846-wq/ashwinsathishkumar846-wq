@@ -10,6 +10,7 @@ import android.content.pm.PackageManager
 import android.hardware.camera2.CameraCharacteristics
 import android.hardware.camera2.CameraMetadata
 import android.hardware.camera2.CaptureRequest
+import android.media.MediaScannerConnection
 import android.net.Uri
 import android.os.Bundle
 import android.os.Build
@@ -573,10 +574,11 @@ class CameraController @Inject constructor(
             putStringArray(ContentResolver.QUERY_ARG_SQL_SELECTION_ARGS, arrayOf("$name%"))
             if (Build.VERSION.SDK_INT >= 30) putInt(MediaStore.QUERY_ARG_MATCH_PENDING, MediaStore.MATCH_INCLUDE)
         }
-        context.contentResolver.query(videos, arrayOf(MediaStore.MediaColumns._ID, MediaStore.MediaColumns.IS_PENDING), query, null)?.use { c ->
+        context.contentResolver.query(videos, arrayOf(MediaStore.MediaColumns._ID, MediaStore.MediaColumns.IS_PENDING, MediaStore.MediaColumns.DATA), query, null)?.use { c ->
             if (!c.moveToFirst()) return@use null
             ContentUris.withAppendedId(videos, c.getLong(0)).also { uri ->
                 if (c.getInt(1) != 0) context.contentResolver.update(uri, ContentValues().apply { put(MediaStore.MediaColumns.IS_PENDING, 0) }, null, null)
+                c.getString(2)?.let { MediaScannerConnection.scanFile(context, arrayOf(it), null, null) } // length and size in the gallery
             }
         }
     }.getOrNull()
