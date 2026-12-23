@@ -36,7 +36,6 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -52,10 +51,11 @@ class EndToEndTest {
     private fun step(s: String) { Log.i("E2E", s) }
 
     private suspend fun <T> Flow<T>.await(what: String, seconds: Int = 60, test: (T) -> Boolean): T {
-        val v = withTimeoutOrNull(seconds * 1000L) { first(test) }
-        assertNotNull("timed out: $what", v)
+        var found = false // the awaited value itself may be null
+        val v = withTimeoutOrNull(seconds * 1000L) { first(test).also { found = true } }
+        assertTrue("timed out: $what", found)
         step("ok: $what")
-        return v!!
+        @Suppress("UNCHECKED_CAST") return v as T
     }
 
     /** Opens the camera, pairs both roles through the content of the QR code and runs [test]. */

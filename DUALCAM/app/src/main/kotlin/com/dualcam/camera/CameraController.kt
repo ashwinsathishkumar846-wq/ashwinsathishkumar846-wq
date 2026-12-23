@@ -475,8 +475,11 @@ class CameraController @Inject constructor(
             _recording.value = RecordingStatus(lastError = "The recorder could not start.")
             return CommandResult.Failed(ErrorCode.INTERNAL, "The recorder could not start.")
         }
-        val result = withTimeoutOrNull(10_000) { started.await() }
+        val result = withTimeoutOrNull(START_LIMIT_MS) { started.await() }
         if (result == null) {
+            // A start that arrives after this must not look like a running recording.
+            stopRequested = true
+            _recording.update { it.copy(phase = RecordingPhase.SAVING) }
             active?.stop()
             return CommandResult.Failed(ErrorCode.TIMEOUT, "The recorder did not start in time.")
         }
@@ -490,7 +493,7 @@ class CameraController @Inject constructor(
         val bytes = e.recordingStats.numBytesRecorded
         when (e) {
             is VideoRecordEvent.Start -> {
-                _recording.value = RecordingStatus(RecordingPhase.RECORDING, withAudio = audio)
+                if (!stopRequested) _recording.value = RecordingStatus(RecordingPhase.RECORDING, withAudio = audio)
                 started.complete(CommandResult.Done(if (audio) null else "Recording without sound."))
             }
             is VideoRecordEvent.Pause -> _recording.update { it.copy(phase = RecordingPhase.PAUSED, elapsedMs = elapsed, sizeBytes = bytes) }
@@ -569,6 +572,7 @@ class CameraController @Inject constructor(
 
     private companion object {
         const val HOLD_POINT_S = 5L
+        const val START_LIMIT_MS = 15_000L
         const val MIN_FREE_BYTES = 200L * 1024 * 1024
         val NOT_READY = CommandResult.Failed(ErrorCode.CAMERA_NOT_READY, "The camera is not ready.")
     }
