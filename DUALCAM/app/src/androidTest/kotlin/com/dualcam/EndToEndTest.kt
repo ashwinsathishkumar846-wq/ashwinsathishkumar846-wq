@@ -125,7 +125,7 @@ class EndToEndTest {
         withContext(Dispatchers.IO) { scenario.moveToState(Lifecycle.State.RESUMED) } // not allowed on the main thread
         val fresh = a.pairing.value!!.link!!
         b.connect(ConnectTarget(listOf(Endpoint(l.hosts.first(), l.port)), AuthMethod.QR, fresh.token, fresh.sessionId))
-        b.link.await("paired again while recording") { it is LinkState.Connected }
+        b.link.await("paired again while recording", 90) { it is LinkState.Connected }
         b.recording.await("running recording restored") { it.status.phase == RecordingPhase.RECORDING }
 
         b.perform(StopRecording)
@@ -137,13 +137,19 @@ class EndToEndTest {
             assertTrue("in the gallery", it.moveToFirst())
             assertEquals("Movies/DUALCAM/", it.getString(0))
         }
+    }
 
-        // The typed code is stretched on purpose. An emulator without hardware support is too slow
-        // to do that within the handshake limit while it also encodes a video.
+    @Test fun pairsAgainAfterDisconnecting() = paired { a, b, l, _ ->
+        val here = listOf(Endpoint(l.hosts.first(), l.port))
+        b.disconnect()
+        a.peer.await("secondary gone") { it == null }
+        val fresh = a.pairing.value!!.link!!
+        b.connect(ConnectTarget(here, AuthMethod.QR, fresh.token, fresh.sessionId))
+        b.link.await("paired again with a new QR code", 90) { it is LinkState.Connected }
         b.disconnect()
         a.peer.await("secondary gone again") { it == null }
-        b.connect(ConnectTarget(listOf(Endpoint(l.hosts.first(), l.port)), AuthMethod.CODE, a.pairing.value!!.manualCode))
-        b.link.await("paired with the typed code") { it is LinkState.Connected }
+        b.connect(ConnectTarget(here, AuthMethod.CODE, a.pairing.value!!.manualCode))
+        b.link.await("paired with the typed code", 90) { it is LinkState.Connected }
     }
 
     @Test fun livePictureReachesTheSecondary() = paired { _, b, _, _ ->

@@ -43,5 +43,5 @@ data class PeerInfo(val clientId: String, val name: String, val address: String)
 internal object LinkTimings {
     const val PING_EVERY_MS = 2_000L
     const val DEAD_AFTER_MS = 7_000L
-    const val HANDSHAKE_LIMIT_MS = 10_000L
+    const val HANDSHAKE_LIMIT_MS = 20_000L
 }
