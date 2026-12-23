@@ -33,6 +33,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -115,13 +116,13 @@ class EndToEndTest {
         delay(4_000)
 
         // Leaving the screen and losing the controller must not touch the recording.
-        scenario.moveToState(Lifecycle.State.CREATED)
+        withContext(Dispatchers.IO) { scenario.moveToState(Lifecycle.State.CREATED) } // not allowed on the main thread
         b.disconnect()
         a.peer.await("secondary gone") { it == null }
         delay(3_000)
         assertEquals(RecordingPhase.RECORDING, a.camera.recording.value.phase)
         step("still recording after ${a.camera.recording.value.elapsedMs} ms")
-        scenario.moveToState(Lifecycle.State.RESUMED)
+        withContext(Dispatchers.IO) { scenario.moveToState(Lifecycle.State.RESUMED) } // not allowed on the main thread
         val code = a.pairing.value!!
         b.connect(ConnectTarget(listOf(Endpoint(l.hosts.first(), l.port)), AuthMethod.CODE, code.manualCode))
         b.link.await("paired again with the typed code") { it is LinkState.Connected }
