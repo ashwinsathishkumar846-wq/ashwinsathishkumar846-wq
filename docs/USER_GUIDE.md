@@ -22,6 +22,7 @@ You can edit `data/profile/profile.json` by hand at any time. Applications use o
 | `/job-report` | Progress report |
 | `/jobpilot-full-run [focus]` | Everything up to the approval point |
 | `/jobpilot-demo` | Live demonstration with a fictional resume; its email goes only to your own inbox |
+| `/jobpilot-morning-demo` | Shows the unattended morning run; three demo emails go only to your own inbox |
 
 The skills can be called directly too: `/resume-analyzer`, `/job-discovery`, `/job-matcher`,
 `/application-writer`, `/application-tracker`, `/interview-manager`. Plain language also works: "I applied to Postman
