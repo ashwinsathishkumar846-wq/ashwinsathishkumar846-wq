@@ -27,7 +27,12 @@ interface SpeechRecognitionEngine {
     /** Microphone level in 0..1 for the UI. */
     val level: StateFlow<Float>
 
-    /** Loads the model for [language] and starts listening. Failures are reported through [state]. */
-    fun start(language: String)
+    /**
+     * Loads the model for [language] and starts listening. Failures are reported through [state].
+     *
+     * @param expectedPhrases sentences the speaker is likely to say (see [SpeechHints]). Engines
+     * that support it use them to recognise the script far more reliably; others ignore them.
+     */
+    fun start(language: String, expectedPhrases: List<String> = emptyList())
     fun stop()
 }

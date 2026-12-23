@@ -2,6 +2,7 @@ package com.dualcam.core
 
 import com.dualcam.core.prompter.ScriptTracker
 import com.dualcam.core.speech.SilenceGate
+import com.dualcam.core.speech.SpeechHints
 import com.dualcam.core.text.ScriptIndex
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
@@ -33,7 +34,13 @@ class VoskFollowingTest {
             "Nothing is uploaded and no internet connection is needed. Thank you for watching, and see you in the next video.",
     )
 
-    @Test fun `follows a real recording with an ad-lib a pause and skipped sentences`() {
+    @Test fun `follows a real recording with free recognition`() = follow(null)
+
+    @Test fun `follows a real recording with the script as a hint`() =
+        follow(Json.encodeToString(SpeechHints.phrases(script, "en-US") + "[unk]"))
+
+    /** The recording contains an ad-lib, a three second pause and two skipped sentences. */
+    private fun follow(grammar: String?) {
         val model = System.getenv("DUALCAM_VOSK_MODEL"); val wav = System.getenv("DUALCAM_SPEECH_WAV")
         assumeTrue("No model or recording configured", model != null && wav != null && File(model).isDirectory && File(wav).isFile)
         val pcm = File(wav!!).readBytes().let { b -> ShortArray((b.size - 44) / 2).also { ByteBuffer.wrap(b, 44, b.size - 44).order(ByteOrder.LITTLE_ENDIAN).asShortBuffer().get(it) } }
@@ -50,7 +57,7 @@ class VoskFollowingTest {
             if (final) println("%5.1fs  word %3d  %.2f %-9s | %s".format(at, u.word, u.confidence, u.status, text))
         }
         Model(model).use { m ->
-            Recognizer(m, 16000f).use { r ->
+            (if (grammar == null) Recognizer(m, 16000f) else Recognizer(m, 16000f, grammar)).use { r ->
                 val block = 1600
                 for (start in 0 until pcm.size - block step block) {
                     val t0 = System.nanoTime()

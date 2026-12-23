@@ -41,7 +41,6 @@ import org.java_websocket.handshake.ServerHandshake
 import java.net.URI
 import java.nio.ByteBuffer
 import java.security.KeyPair
-import javax.net.SocketFactory
 import kotlin.random.Random
 
 @Serializable
@@ -91,8 +90,8 @@ class ControllerClient(
     private val scope: CoroutineScope,
     private val clientId: String,
     private val deviceName: String,
-    /** Binds sockets to the Wi-Fi network, which is not the default route on many hotspots. */
-    private val socketFactory: () -> SocketFactory? = { null },
+    /** Called before each attempt so that the app can route traffic to the network of that address. */
+    private val prepareNetwork: (Endpoint) -> Unit = {},
     /** Looks up current addresses of a session on the local network (mDNS). */
     private val rediscover: suspend (sessionId: String) -> List<Endpoint> = { emptyList() },
     private val clock: () -> Long = System::currentTimeMillis,
@@ -167,6 +166,7 @@ class ControllerClient(
                 endpoints = (found + endpoints).distinct()
             }
             for (endpoint in endpoints) {
+                prepareNetwork(endpoint)
                 val socket = Socket(endpoint, target)
                 val outcome = socket.open()
                 if (outcome is Outcome.Rejected) return finish(outcome.code)
@@ -248,7 +248,6 @@ class ControllerClient(
             isTcpNoDelay = true
             connectionLostTimeout = 0
             isDaemon = true
-            this@ControllerClient.socketFactory()?.let(::setSocketFactory)
         }
 
         suspend fun open(): Outcome {
