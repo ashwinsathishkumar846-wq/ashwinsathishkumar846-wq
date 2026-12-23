@@ -21,7 +21,7 @@ You can edit `data/profile/profile.json` by hand at any time. Applications use o
 | `/schedule-interviews [company]` | Check your calendar and propose events |
 | `/job-report` | Progress report |
 | `/jobpilot-full-run [focus]` | Everything up to the approval point |
-| `/jobpilot-demo` | Live demonstration |
+| `/jobpilot-demo` | Live demonstration with a fictional resume; its email goes only to your own inbox |
 
 The skills can be called directly too: `/resume-analyzer`, `/job-discovery`, `/job-matcher`,
 `/application-writer`, `/application-tracker`, `/interview-manager`. Plain language also works: "I applied to Postman
@@ -43,3 +43,13 @@ measure fit, not your chance of being hired.
 Find its job board address and add the last part to `config/sources.json`:
 `job-boards.greenhouse.io/postman` becomes `"postman": "Postman"` under `greenhouse`. The same works for
 `jobs.lever.co/...` and `jobs.ashbyhq.com/...`.
+
+## Demonstration and run page
+
+`/jobpilot-demo` uses `demo/sample-resume.pdf`, a fictional person, against live job listings, and keeps its records
+in `data/demo/`. It ends with `data/demo/run.html`, a page you can open in any browser. For your own data, run
+`python3 scripts/jobpilot/run_page.py`; the page is written to `data/run.html`.
+
+## More than one applicant
+
+Set `JOBPILOT_DATA` to a separate folder, such as `data/applicants/<name>`, so profiles and trackers never mix.
