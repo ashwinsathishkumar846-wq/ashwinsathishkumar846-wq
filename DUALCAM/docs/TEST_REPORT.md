@@ -9,15 +9,15 @@ done on physical phones.
 
 | Suite | Tests | Covers | Result |
 | --- | --- | --- | --- |
-| TextTest | 10 | Normalisation, tokens, numbers, contractions, similarity, other scripts | @TextTest@ |
-| ScriptTrackerTest | 16 | Cursor tracking, wrong, skipped and repeated words, duplicate sentences, ad-libs, pauses, going back, long scripts | @ScriptTrackerTest@ |
-| SharedPrompterTest | 10 | Position ownership between the phones, manual hold, automatic scrolling | @SharedPrompterTest@ |
-| ProtocolTest | 18 | Message serialisation, validation of every command, duplicates, acknowledgements, session state, encryption, replay | @ProtocolTest@ |
-| LinkIntegrationTest | 16 | Two real endpoints over real sockets: QR and code pairing, wrong and used codes, remote recording, script sync, WebRTC signalling order, connection loss, changed address, restart, takeover | @LinkIntegrationTest@ |
-| CameraMathTest | 4 | Focus coordinates, formats, plane copies | @CameraMathTest@ |
-| VoskFollowingTest | 2 | Real offline recogniser with a 53 second recording | @VoskFollowingTest@ |
-| StorageTest | 8 | Scripts, sessions, settings and reconnect ticket after a restart, unsafe model archives, recording check | @StorageTest@ |
-| ScreensTest | 13 | Real screens: every control sends the right command, the record button waits for confirmation, dragging the text | @ScreensTest@ |
+| TextTest | 10 | Normalisation, tokens, numbers, contractions, similarity, other scripts | Passed |
+| ScriptTrackerTest | 16 | Cursor tracking, wrong, skipped and repeated words, duplicate sentences, ad-libs, pauses, going back, long scripts | Passed |
+| SharedPrompterTest | 10 | Position ownership between the phones, manual hold, automatic scrolling | Passed |
+| ProtocolTest | 18 | Message serialisation, validation of every command, duplicates, acknowledgements, session state, encryption, replay | Passed |
+| LinkIntegrationTest | 16 | Two real endpoints over real sockets: QR and code pairing, wrong and used codes, remote recording, script sync, WebRTC signalling order, connection loss, changed address, restart, takeover | Passed |
+| CameraMathTest | 4 | Focus coordinates, formats, plane copies | Passed |
+| VoskFollowingTest | 2 | Real offline recogniser with a 53 second recording | Passed |
+| StorageTest | 8 | Scripts, sessions, settings and reconnect ticket after a restart, unsafe model archives, recording check | Passed |
+| ScreensTest | 13 | Real screens: every control sends the right command, the record button waits for confirmation, dragging the text | Passed |
 
 The camera and recorder in LinkIntegrationTest are test doubles, because a computer has none. The
 app itself contains no simulated camera, picture or recognition.
@@ -34,7 +34,26 @@ Voice following in numbers:
 
 `./gradlew :app:connectedDebugAndroidTest`, Android 11, x86_64, software rendering, emulated camera.
 
-@EMULATOR@
+The emulator had no hardware acceleration. It encoded less than one picture per second and Android's own
+encoder often failed on it, so nothing here says anything about speed or picture quality on a phone.
+Both roles ran in one app on one device.
+
+| Test | Result |
+| --- | --- |
+| livePictureReachesTheSecondary | Passed on a build before the last recording fixes: 640 x 360 at 2 fps, after two failed attempts |
+| recordOnPrimaryControlledBySecondary | Passed on the final build, without sound: script and position on both sides, remote start, zoom and stop, playable file in Movies/DUALCAM. The emulator's encoder failed while stopping, and the file was saved by the recovery written for this case. A stop without that failure was not seen |
+| pairsAgainAfterDisconnecting | Failed as a whole. A second pairing with a new QR key worked. The typed code timed out while the camera was running |
+| TypedCodeTest | Passed: the typed code pairs on Android without the camera running. It took 15.6 s on this emulator |
+| recordingSurvivesLosingTheController | Failed as a whole. The recording continued in every run after the screen was left and the controller was gone. Pairing again during the recording worked in one run and was too slow in others. The controller reconnected by itself after unplanned interruptions |
+| ScriptFlowTest | Passed on an earlier build: create, preview, save, rename, delete |
+
+Not confirmed on the emulator: sound in the saved video. The files contain no sound track, because the
+emulator delivered no usable sound in time.
+
+Problems found by these tests and fixed: pairing too slow because long keys were stretched, connection
+credentials in the system log, a first picture time limit that was too short, a late recorder start that looked like a running
+recording, "Saving" that never ended when the encoder failed, a handshake limit that was too short for
+busy phones.
 
 ## Not executed: tests that need two physical phones
 
