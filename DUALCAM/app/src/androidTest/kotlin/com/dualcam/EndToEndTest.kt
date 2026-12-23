@@ -48,6 +48,7 @@ import org.junit.runner.RunWith
 @RunWith(AndroidJUnit4::class)
 class EndToEndTest {
     private val context = ApplicationProvider.getApplicationContext<android.app.Application>()
+    private val emulator = Build.HARDWARE in setOf("ranchu", "goldfish")
     private fun step(s: String) { Log.i("E2E", s) }
 
     private suspend fun <T> Flow<T>.await(what: String, seconds: Int = 60, test: (T) -> Boolean): T {
@@ -70,7 +71,7 @@ class EndToEndTest {
         runBlocking(Dispatchers.Main) {
             val a = access.primary(); val b = access.secondary()
             val log = listOf(launch { b.link.collect { step("link: $it") } }, launch { b.monitor.state.collect { step("monitor: $it") } }, launch { b.messages.collect { step("message: $it") } }, launch { a.messages.collect { step("message on the primary: $it") } })
-            access.settings().update { it.copy(monitorQuality = MonitorQuality.LOW) } // the emulator encodes in software
+            access.settings().update { it.copy(monitorQuality = MonitorQuality.LOW, recordAudio = !emulator) } // the emulator encodes in software
             // The emulated camera sometimes needs a second start, which a person does with "Try again".
             var opened = a.camera.status.await("camera answered", 90) { it.ready || it.problem != null }
             repeat(2) {
@@ -126,7 +127,7 @@ class EndToEndTest {
             b.perform(SetZoom(2f))
             b.camera.await("zoom reported back") { it.zoom == 2f }
         }
-        delay(4_000)
+        delay(if (emulator) 30_000 else 4_000) // a slow encoder needs time for its first pictures
 
         stopAndCheck(b)
     }
