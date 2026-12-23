@@ -2,6 +2,8 @@ package com.dualcam.camera
 
 import android.Manifest
 import android.annotation.SuppressLint
+import android.content.ContentResolver
+import android.content.ContentUris
 import android.content.ContentValues
 import android.content.Context
 import android.content.pm.PackageManager
@@ -9,6 +11,8 @@ import android.hardware.camera2.CameraCharacteristics
 import android.hardware.camera2.CameraMetadata
 import android.hardware.camera2.CaptureRequest
 import android.net.Uri
+import android.os.Bundle
+import android.os.Build
 import android.os.Environment
 import android.os.StatFs
 import android.os.SystemClock
@@ -140,6 +144,7 @@ class CameraController @Inject constructor(
     private var active: Recording? = null
     private var stopRequested = false
     private var finished: CompletableDeferred<RecordingStatus>? = null
+    private var activeName = ""
     private var focusReset: Job? = null
 
     // ---------------------------------------------------------------- opening and configuring
@@ -466,6 +471,7 @@ class CameraController @Inject constructor(
         val done = CompletableDeferred<RecordingStatus>()
         finished = done
         stopRequested = false
+        activeName = name
         _recording.value = RecordingStatus(RecordingPhase.STARTING, withAudio = audio)
         val expected = status.value
         active = try {
@@ -481,6 +487,7 @@ class CameraController @Inject constructor(
             stopRequested = true
             _recording.update { it.copy(phase = RecordingPhase.SAVING) }
             active?.stop()
+            watchFinish(done, expected, audio)
             return CommandResult.Failed(ErrorCode.TIMEOUT, "The recorder did not start in time.")
         }
         result
@@ -489,6 +496,7 @@ class CameraController @Inject constructor(
     private var lastStatusAt = 0L
 
     private fun onEvent(e: VideoRecordEvent, audio: Boolean, expected: CameraStatus, started: CompletableDeferred<CommandResult>, done: CompletableDeferred<RecordingStatus>) {
+        if (done.isCompleted) return // given up on in recoverFromStuckRecorder
         val elapsed = TimeUnit.NANOSECONDS.toMillis(e.recordingStats.recordedDurationNanos)
         val bytes = e.recordingStats.numBytesRecorded
         when (e) {
@@ -525,9 +533,53 @@ class CameraController @Inject constructor(
             lastReport = report,
             lastError = if (report != null) message else message ?: "The video could not be saved.",
         )
-        _recording.value = result
-        done.complete(result)
+        if (done.complete(result)) _recording.value = result
     }
+
+    /**
+     * When the video encoder of the phone fails while it is being stopped, CameraX never reports the
+     * end of the recording. Without this the app would show "Saving" until it is restarted.
+     */
+    private fun watchFinish(done: CompletableDeferred<RecordingStatus>, expected: CameraStatus, audio: Boolean) {
+        scope.launch {
+            if (withTimeoutOrNull(FINISH_LIMIT_MS) { done.await() } == null && active != null) recoverFromStuckRecorder(done, expected, audio)
+        }
+    }
+
+    private suspend fun recoverFromStuckRecorder(done: CompletableDeferred<RecordingStatus>, expected: CameraStatus, audio: Boolean) {
+        // A new recorder and encoder. Taking the camera away can also make the old recorder finish.
+        lock.withLock {
+            val b = bound
+            val p = provider
+            if (b != null && p != null) bind(p, b.owner, expected.lens, expected.resolution, expected.fps, expected.capabilities.canSwitchCamera)
+        }
+        if (withTimeoutOrNull(2_000) { done.await() } != null) return
+        val report = withContext(Dispatchers.IO) { findSaved(activeName)?.let { verifier.verify(it, expected.resolution, expected.fps, audio) } }
+        val result = RecordingStatus(
+            phase = RecordingPhase.IDLE,
+            withAudio = audio,
+            lastReport = report,
+            lastError = if (report != null) "The video encoder stopped responding. Check the end of ${report.fileName}." else "The video encoder of this phone stopped responding. The video could not be saved.",
+        )
+        active = null
+        if (done.complete(result)) _recording.value = result
+    }
+
+    /** The file of a recording that was never reported as finished. Makes it visible in the gallery. */
+    private fun findSaved(name: String): Uri? = runCatching {
+        val videos = MediaStore.Video.Media.EXTERNAL_CONTENT_URI
+        val query = Bundle().apply {
+            putString(ContentResolver.QUERY_ARG_SQL_SELECTION, "${MediaStore.MediaColumns.DISPLAY_NAME} LIKE ?")
+            putStringArray(ContentResolver.QUERY_ARG_SQL_SELECTION_ARGS, arrayOf("$name%"))
+            if (Build.VERSION.SDK_INT >= 30) putInt(MediaStore.QUERY_ARG_MATCH_PENDING, MediaStore.MATCH_INCLUDE)
+        }
+        context.contentResolver.query(videos, arrayOf(MediaStore.MediaColumns._ID, MediaStore.MediaColumns.IS_PENDING), query, null)?.use { c ->
+            if (!c.moveToFirst()) return@use null
+            ContentUris.withAppendedId(videos, c.getLong(0)).also { uri ->
+                if (c.getInt(1) != 0) context.contentResolver.update(uri, ContentValues().apply { put(MediaStore.MediaColumns.IS_PENDING, 0) }, null, null)
+            }
+        }
+    }.getOrNull()
 
     private fun finalizeMessage(error: Int): String? = when (error) {
         VideoRecordEvent.Finalize.ERROR_NONE -> null
@@ -547,6 +599,7 @@ class CameraController @Inject constructor(
             stopRequested = true
             _recording.update { it.copy(phase = RecordingPhase.SAVING) }
             r.stop()
+            watchFinish(done, status.value, recording.value.withAudio)
         }
         val s = done.await()
         return if (s.lastReport != null) CommandResult.Done(s.lastError ?: s.lastReport?.warnings?.firstOrNull())
@@ -573,6 +626,8 @@ class CameraController @Inject constructor(
     private companion object {
         const val HOLD_POINT_S = 5L
         const val START_LIMIT_MS = 15_000L
+        /** Finishing a file takes a second or two, also after hours of recording. */
+        const val FINISH_LIMIT_MS = 25_000L
         const val MIN_FREE_BYTES = 200L * 1024 * 1024
         val NOT_READY = CommandResult.Failed(ErrorCode.CAMERA_NOT_READY, "The camera is not ready.")
     }
