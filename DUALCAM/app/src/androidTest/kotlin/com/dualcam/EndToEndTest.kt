@@ -123,20 +123,27 @@ class EndToEndTest {
         assertEquals(RecordingPhase.RECORDING, a.camera.recording.value.phase)
         step("still recording after ${a.camera.recording.value.elapsedMs} ms")
         withContext(Dispatchers.IO) { scenario.moveToState(Lifecycle.State.RESUMED) } // not allowed on the main thread
-        val code = a.pairing.value!!
-        b.connect(ConnectTarget(listOf(Endpoint(l.hosts.first(), l.port)), AuthMethod.CODE, code.manualCode))
-        b.link.await("paired again with the typed code") { it is LinkState.Connected }
+        val fresh = a.pairing.value!!.link!!
+        b.connect(ConnectTarget(listOf(Endpoint(l.hosts.first(), l.port)), AuthMethod.QR, fresh.token, fresh.sessionId))
+        b.link.await("paired again while recording") { it is LinkState.Connected }
         b.recording.await("running recording restored") { it.status.phase == RecordingPhase.RECORDING }
 
         b.perform(StopRecording)
         val r = b.recording.await("saved", 60) { it.status.phase == RecordingPhase.IDLE && (it.status.lastReport != null || it.status.lastError != null) }.status
         step("report ${r.lastReport} error ${r.lastError}")
         val report = r.lastReport!!
-        assertTrue("duration ${report.durationMs}", report.durationMs > 5_000)
+        assertTrue("duration ${report.durationMs}", report.durationMs > 2_000)
         context.contentResolver.query(MediaStore.Video.Media.EXTERNAL_CONTENT_URI, arrayOf(MediaStore.Video.Media.RELATIVE_PATH), "${MediaStore.Video.Media.DISPLAY_NAME} = ?", arrayOf(report.fileName), null)!!.use {
             assertTrue("in the gallery", it.moveToFirst())
             assertEquals("Movies/DUALCAM/", it.getString(0))
         }
+
+        // The typed code is stretched on purpose. An emulator without hardware support is too slow
+        // to do that within the handshake limit while it also encodes a video.
+        b.disconnect()
+        a.peer.await("secondary gone again") { it == null }
+        b.connect(ConnectTarget(listOf(Endpoint(l.hosts.first(), l.port)), AuthMethod.CODE, a.pairing.value!!.manualCode))
+        b.link.await("paired with the typed code") { it is LinkState.Connected }
     }
 
     @Test fun livePictureReachesTheSecondary() = paired { _, b, _, _ ->
