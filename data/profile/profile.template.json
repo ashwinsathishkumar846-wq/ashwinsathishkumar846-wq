@@ -1,0 +1,56 @@
+{
+  "assumed": [],
+  "contact": {
+    "name": null,
+    "email": null,
+    "phone": null,
+    "location": null,
+    "links": {},
+    "google_account": null
+  },
+  "preferences": {
+    "titles": [],
+    "industries": [],
+    "locations": [],
+    "work_mode": [],
+    "employment_types": [],
+    "available_from": null,
+    "salary_expectation": null,
+    "experience_level": null,
+    "work_authorisation": [],
+    "timezone": null
+  },
+  "education": [
+    {
+      "degree": null,
+      "institution": null,
+      "start": null,
+      "end": null,
+      "grade": null
+    }
+  ],
+  "skills": [
+    {
+      "name": null,
+      "group": null,
+      "evidence": "project | work | certification | listed"
+    }
+  ],
+  "projects": [
+    {
+      "name": null,
+      "problem": null,
+      "built": null,
+      "stack": [],
+      "result": null,
+      "link": null
+    }
+  ],
+  "internships": [],
+  "work_experience": [],
+  "certifications": [],
+  "publications": [],
+  "achievements": [],
+  "keywords": [],
+  "source": null
+}
