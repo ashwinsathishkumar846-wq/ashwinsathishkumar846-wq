@@ -98,7 +98,20 @@ class EndToEndTest {
         PrimaryService.stop(context)
     }
 
-    @Test fun recordOnPrimaryControlledBySecondary() = paired { a, b, l, scenario ->
+    /** Stops from the secondary and checks the file that it reports. */
+    private suspend fun stopAndCheck(b: SecondarySession) {
+        b.perform(StopRecording)
+        val r = b.recording.await("saved", 60) { it.status.phase == RecordingPhase.IDLE && (it.status.lastReport != null || it.status.lastError != null) }.status
+        step("report ${r.lastReport} error ${r.lastError}")
+        val report = r.lastReport!!
+        assertTrue("duration ${report.durationMs}", report.durationMs > 2_000)
+        context.contentResolver.query(MediaStore.Video.Media.EXTERNAL_CONTENT_URI, arrayOf(MediaStore.Video.Media.RELATIVE_PATH), "${MediaStore.Video.Media.DISPLAY_NAME} = ?", arrayOf(report.fileName), null)!!.use {
+            assertTrue("in the gallery", it.moveToFirst())
+            assertEquals("Movies/DUALCAM/", it.getString(0))
+        }
+    }
+
+    @Test fun recordOnPrimaryControlledBySecondary() = paired { a, b, _, _ ->
         b.useScript("e2e", "Test", "en-US", "One two three four. Five six seven eight. Nine ten.")
         a.prompter.state.await("script on the primary") { it.script?.scriptId == "e2e" }
         b.moveTo(5)
@@ -115,6 +128,13 @@ class EndToEndTest {
         }
         delay(4_000)
 
+        stopAndCheck(b)
+    }
+
+    @Test fun recordingSurvivesLosingTheController() = paired { a, b, l, scenario ->
+        b.perform(StartRecording)
+        b.recording.await("recording confirmed on the secondary", 40) { it.status.phase == RecordingPhase.RECORDING }
+
         // Leaving the screen and losing the controller must not touch the recording.
         withContext(Dispatchers.IO) { scenario.moveToState(Lifecycle.State.CREATED) } // not allowed on the main thread
         b.disconnect()
@@ -128,15 +148,8 @@ class EndToEndTest {
         b.link.await("paired again while recording", 90) { it is LinkState.Connected }
         b.recording.await("running recording restored") { it.status.phase == RecordingPhase.RECORDING }
 
-        b.perform(StopRecording)
-        val r = b.recording.await("saved", 60) { it.status.phase == RecordingPhase.IDLE && (it.status.lastReport != null || it.status.lastError != null) }.status
-        step("report ${r.lastReport} error ${r.lastError}")
-        val report = r.lastReport!!
-        assertTrue("duration ${report.durationMs}", report.durationMs > 2_000)
-        context.contentResolver.query(MediaStore.Video.Media.EXTERNAL_CONTENT_URI, arrayOf(MediaStore.Video.Media.RELATIVE_PATH), "${MediaStore.Video.Media.DISPLAY_NAME} = ?", arrayOf(report.fileName), null)!!.use {
-            assertTrue("in the gallery", it.moveToFirst())
-            assertEquals("Movies/DUALCAM/", it.getString(0))
-        }
+
+        stopAndCheck(b)
     }
 
     @Test fun pairsAgainAfterDisconnecting() = paired { a, b, l, _ ->
