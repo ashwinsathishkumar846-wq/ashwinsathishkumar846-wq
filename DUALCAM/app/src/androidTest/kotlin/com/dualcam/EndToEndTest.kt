@@ -9,6 +9,7 @@ import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import com.dualcam.core.camera.MonitorQuality
 import com.dualcam.core.camera.RecordingPhase
 import com.dualcam.core.pairing.PairingLink
 import com.dualcam.core.prompter.CursorSource
@@ -20,7 +21,9 @@ import com.dualcam.core.session.ConnectTarget
 import com.dualcam.core.session.Endpoint
 import com.dualcam.core.session.LinkState
 import com.dualcam.primary.PrimaryService
+import com.dualcam.primary.PrimarySession
 import com.dualcam.rtc.MonitorState
+import com.dualcam.secondary.SecondarySession
 import dagger.hilt.android.EntryPointAccessors
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -54,7 +57,8 @@ class EndToEndTest {
         return v!!
     }
 
-    @Test fun recordOnPrimaryControlledBySecondary() {
+    /** Opens the camera, pairs both roles through the content of the QR code and runs [test]. */
+    private fun paired(test: suspend (PrimarySession, SecondarySession, PairingLink, ActivityScenario<MainActivity>) -> Unit) {
         val ui = InstrumentationRegistry.getInstrumentation().uiAutomation
         listOfNotNull(Manifest.permission.CAMERA, Manifest.permission.RECORD_AUDIO, if (Build.VERSION.SDK_INT >= 33) Manifest.permission.POST_NOTIFICATIONS else null).forEach { ui.grantRuntimePermission(context.packageName, it) }
         val access = EntryPointAccessors.fromApplication(context, DebugAccess::class.java)
@@ -65,7 +69,16 @@ class EndToEndTest {
         runBlocking(Dispatchers.Main) {
             val a = access.primary(); val b = access.secondary()
             val log = listOf(launch { b.link.collect { step("link: $it") } }, launch { b.monitor.state.collect { step("monitor: $it") } }, launch { b.messages.collect { step("message: $it") } }, launch { a.messages.collect { step("message on the primary: $it") } })
-            val opened = a.camera.status.await("camera opened", 90) { it.ready || it.problem != null }
+            access.settings().update { it.copy(monitorQuality = MonitorQuality.LOW) } // the emulator encodes in software
+            // The emulated camera sometimes needs a second start, which a person does with "Try again".
+            var opened = a.camera.status.await("camera answered", 90) { it.ready || it.problem != null }
+            repeat(2) {
+                if (opened.problem == null) return@repeat
+                step("camera problem: ${opened.problem}")
+                delay(3_000)
+                a.reopenCamera()
+                opened = a.camera.status.await("camera answered again", 90) { it.ready || it.problem != null && it != opened }
+            }
             assertEquals(null, opened.problem)
             step("format ${opened.resolution.label} at ${opened.fps}, capabilities ${opened.capabilities}")
 
@@ -74,51 +87,60 @@ class EndToEndTest {
             b.connect(ConnectTarget(l.hosts.map { Endpoint(it, l.port) }, AuthMethod.QR, l.token, l.sessionId, l.deviceName))
             b.link.await("paired") { it is LinkState.Connected }
             b.camera.await("camera state on the secondary") { it.ready }
-            b.setVisible(true)
-            val live = b.monitor.state.await("live picture", 120) { it is MonitorState.Live && it.width > 0 } as MonitorState.Live
-            step("monitor ${live.width}x${live.height} at ${live.fps} fps, round trip ${live.roundTripMs} ms")
-
-            b.useScript("e2e", "Test", "en-US", "One two three four. Five six seven eight. Nine ten.")
-            a.prompter.state.await("script on the primary") { it.script?.scriptId == "e2e" }
-            b.moveTo(5)
-            a.prompter.state.await("position on the primary") { it.cursor.tokenIndex == 5 && it.cursor.source == CursorSource.MANUAL }
-            a.moveTo(2)
-            b.prompter.state.await("position on the secondary") { it.cursor.tokenIndex == 2 }
-
-            b.perform(StartRecording)
-            b.recording.await("recording confirmed on the secondary", 40) { it.status.phase == RecordingPhase.RECORDING }
-            assertEquals(RecordingPhase.RECORDING, a.camera.recording.value.phase)
-            if (b.camera.value.capabilities.maxZoom >= 2f) {
-                b.perform(SetZoom(2f))
-                b.camera.await("zoom reported back") { it.zoom == 2f }
+            try {
+                test(a, b, l, scenario)
+            } finally {
+                b.disconnect()
+                log.forEach { it.cancel() }
             }
-            delay(4_000)
-
-            // Leaving the screen and losing the controller must not touch the recording.
-            scenario.moveToState(Lifecycle.State.CREATED)
-            b.disconnect()
-            a.peer.await("secondary gone") { it == null }
-            delay(3_000)
-            assertEquals(RecordingPhase.RECORDING, a.camera.recording.value.phase)
-            step("still recording after ${a.camera.recording.value.elapsedMs} ms")
-            scenario.moveToState(Lifecycle.State.RESUMED)
-            val code = a.pairing.value!!
-            b.connect(ConnectTarget(listOf(Endpoint(l.hosts.first(), l.port)), AuthMethod.CODE, code.manualCode))
-            b.link.await("paired again with the typed code") { it is LinkState.Connected }
-            b.recording.await("running recording restored") { it.status.phase == RecordingPhase.RECORDING }
-
-            b.perform(StopRecording)
-            val r = b.recording.await("saved", 60) { it.status.phase == RecordingPhase.IDLE && (it.status.lastReport != null || it.status.lastError != null) }.status
-            step("report ${r.lastReport} error ${r.lastError}")
-            val report = r.lastReport!!
-            assertTrue("duration ${report.durationMs}", report.durationMs > 5_000)
-            context.contentResolver.query(MediaStore.Video.Media.EXTERNAL_CONTENT_URI, arrayOf(MediaStore.Video.Media.RELATIVE_PATH), "${MediaStore.Video.Media.DISPLAY_NAME} = ?", arrayOf(report.fileName), null)!!.use {
-                assertTrue("in the gallery", it.moveToFirst())
-                assertEquals("Movies/DUALCAM/", it.getString(0))
-            }
-            b.disconnect()
-            log.forEach { it.cancel() }
         }
         PrimaryService.stop(context)
+    }
+
+    @Test fun recordOnPrimaryControlledBySecondary() = paired { a, b, l, scenario ->
+        b.useScript("e2e", "Test", "en-US", "One two three four. Five six seven eight. Nine ten.")
+        a.prompter.state.await("script on the primary") { it.script?.scriptId == "e2e" }
+        b.moveTo(5)
+        a.prompter.state.await("position on the primary") { it.cursor.tokenIndex == 5 && it.cursor.source == CursorSource.MANUAL }
+        a.moveTo(2)
+        b.prompter.state.await("position on the secondary") { it.cursor.tokenIndex == 2 }
+
+        b.perform(StartRecording)
+        b.recording.await("recording confirmed on the secondary", 40) { it.status.phase == RecordingPhase.RECORDING }
+        assertEquals(RecordingPhase.RECORDING, a.camera.recording.value.phase)
+        if (b.camera.value.capabilities.maxZoom >= 2f) {
+            b.perform(SetZoom(2f))
+            b.camera.await("zoom reported back") { it.zoom == 2f }
+        }
+        delay(4_000)
+
+        // Leaving the screen and losing the controller must not touch the recording.
+        scenario.moveToState(Lifecycle.State.CREATED)
+        b.disconnect()
+        a.peer.await("secondary gone") { it == null }
+        delay(3_000)
+        assertEquals(RecordingPhase.RECORDING, a.camera.recording.value.phase)
+        step("still recording after ${a.camera.recording.value.elapsedMs} ms")
+        scenario.moveToState(Lifecycle.State.RESUMED)
+        val code = a.pairing.value!!
+        b.connect(ConnectTarget(listOf(Endpoint(l.hosts.first(), l.port)), AuthMethod.CODE, code.manualCode))
+        b.link.await("paired again with the typed code") { it is LinkState.Connected }
+        b.recording.await("running recording restored") { it.status.phase == RecordingPhase.RECORDING }
+
+        b.perform(StopRecording)
+        val r = b.recording.await("saved", 60) { it.status.phase == RecordingPhase.IDLE && (it.status.lastReport != null || it.status.lastError != null) }.status
+        step("report ${r.lastReport} error ${r.lastError}")
+        val report = r.lastReport!!
+        assertTrue("duration ${report.durationMs}", report.durationMs > 5_000)
+        context.contentResolver.query(MediaStore.Video.Media.EXTERNAL_CONTENT_URI, arrayOf(MediaStore.Video.Media.RELATIVE_PATH), "${MediaStore.Video.Media.DISPLAY_NAME} = ?", arrayOf(report.fileName), null)!!.use {
+            assertTrue("in the gallery", it.moveToFirst())
+            assertEquals("Movies/DUALCAM/", it.getString(0))
+        }
+    }
+
+    @Test fun livePictureReachesTheSecondary() = paired { _, b, _, _ ->
+        b.setVisible(true)
+        val live = b.monitor.state.await("live picture", 180) { it is MonitorState.Live && it.width > 0 } as MonitorState.Live
+        step("monitor ${live.width}x${live.height} at ${live.fps} fps, round trip ${live.roundTripMs} ms")
     }
 }

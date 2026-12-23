@@ -33,6 +33,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -185,7 +186,7 @@ private fun PrompterPreview(text: String, onClose: () -> Unit) {
     val prompter = remember(text) { SharedPrompter(DeviceRole.PRIMARY).apply { activate("preview", "", "en", text) } }
     val state by prompter.state.collectAsStateWithLifecycle()
     var running by remember { mutableStateOf(true) }
-    var speed by rememberSaveable { mutableStateOf(AutoScroller.DEFAULT_WPM) }
+    var speed by rememberSaveable { mutableIntStateOf(AutoScroller.DEFAULT_WPM) }
     LaunchedEffect(running, prompter) {
         val scroller = AutoScroller()
         while (running) {

@@ -27,6 +27,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -63,7 +64,7 @@ fun Context.has(permission: String) = ContextCompat.checkSelfPermission(this, pe
 fun PermissionGate(title: String, asks: List<Ask>, onBack: () -> Unit, content: @Composable () -> Unit) {
     val context = LocalContext.current
     val relevant = remember(asks) { asks.filter { Build.VERSION.SDK_INT >= it.sinceSdk } }
-    var refresh by remember { mutableStateOf(0) }
+    var refresh by remember { mutableIntStateOf(0) }
     var asked by rememberSaveable { mutableStateOf(false) }
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { refresh++ }
     val missing = remember(refresh) { relevant.filterNot { context.has(it.permission) } }

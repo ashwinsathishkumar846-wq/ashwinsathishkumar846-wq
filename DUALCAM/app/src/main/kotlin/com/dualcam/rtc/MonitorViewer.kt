@@ -41,6 +41,7 @@ class MonitorViewer @Inject constructor(
     private class Stream(val id: String) {
         var connection: PeerConnection? = null
         var answered = false
+        @Volatile var connected = false
         val early = ArrayList<IceCandidate>()
         var track: VideoTrack? = null
         var watch: Job? = null
@@ -59,6 +60,7 @@ class MonitorViewer @Inject constructor(
     /** Announces that a stream with this id was requested. */
     suspend fun expect(streamId: String) = withContext(rtc.dispatcher) {
         closeStream()
+        runCatching { rtc.factory } // loading it takes a moment, which must not count as a missing picture
         stream = Stream(streamId).also { s -> s.watch = scope.launch(rtc.dispatcher) { watch(s) } }
         _state.value = MonitorState.Connecting
     }
@@ -73,6 +75,7 @@ class MonitorViewer @Inject constructor(
                 track.addSink { frame -> s.frames.incrementAndGet(); output?.onFrame(frame) }
             }
             override fun onConnectionChange(c: PeerConnection.PeerConnectionState) {
+                if (c == PeerConnection.PeerConnectionState.CONNECTED) s.connected = true
                 if (c == PeerConnection.PeerConnectionState.FAILED) rtcLaunch { lose(s) }
             }
         }) ?: return@rtcLaunch lose(s)
@@ -117,16 +120,18 @@ class MonitorViewer @Inject constructor(
     private suspend fun watch(s: Stream) {
         var seen = 0L
         var idle = 0
+        var connected = false
         var lost = 0L
         var received = 0L
         while (true) {
             delay(1_000)
             if (stream !== s) return
             val n = s.frames.get()
-            idle = if (n == seen) idle + 1 else 0
+            idle = if (n == seen && s.connected == connected) idle + 1 else 0
+            connected = s.connected
             val fps = (n - seen).toInt()
             seen = n
-            if (idle >= if (n == 0L) FIRST_FRAME_S else FROZEN_S) return lose(s)
+            if (idle >= if (!connected) CONNECT_S else if (n == 0L) FIRST_FRAME_S else FROZEN_S) return lose(s)
             if (n == 0L) continue
             s.connection?.getStats { report ->
                 scope.launch(rtc.dispatcher) {
@@ -153,7 +158,8 @@ class MonitorViewer @Inject constructor(
         ?.let { (it * 1000).toInt() }
 
     private companion object {
-        const val FIRST_FRAME_S = 8
+        const val CONNECT_S = 20
+        const val FIRST_FRAME_S = 10
         const val FROZEN_S = 4
     }
 }

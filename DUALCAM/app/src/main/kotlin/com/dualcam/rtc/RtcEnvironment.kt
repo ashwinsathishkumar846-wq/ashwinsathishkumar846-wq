@@ -37,12 +37,10 @@ class RtcEnvironment @Inject constructor(@ApplicationContext private val context
     }
 
     val factory: PeerConnectionFactory by lazy {
-        PeerConnectionFactory.initialize(
-            PeerConnectionFactory.InitializationOptions.builder(context)
-                // Session descriptions and addresses do not belong in the system log.
-                .setInjectableLogger({ _, _, _ -> }, Logging.Severity.LS_NONE)
-                .createInitializationOptions(),
-        )
+        PeerConnectionFactory.initialize(PeerConnectionFactory.InitializationOptions.builder(context).createInitializationOptions())
+        // WebRTC would otherwise write connection credentials and addresses to the system log. An
+        // injected logger does not stop that, and this call is not allowed together with one.
+        Logging.enableLogToDebugOutput(Logging.Severity.LS_NONE)
         PeerConnectionFactory.builder()
             // Sockets follow the network DUALCAM is routed to. A hotspot of this phone is not a
             // "network" for Android's monitor, which would otherwise hide it.

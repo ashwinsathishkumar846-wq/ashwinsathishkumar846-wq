@@ -118,7 +118,7 @@ class PrimarySession @Inject constructor(
             launch { rememberScripts() }
 
             camera.frameTap = publisher
-            launch { report(camera.open(owner, saved.lens, saved.resolution, saved.fps)) }
+            launch { report(camera.open(owner, saved.lens, saved.resolution, saved.fps)); publisher.prepare() }
             launch { broadcastCamera() }
             launch { broadcastRecording() }
             launch { autoScroll() }

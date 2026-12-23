@@ -7,7 +7,7 @@ import android.os.Build
 import android.view.MotionEvent
 import android.view.ViewGroup
 import android.widget.FrameLayout
-import androidx.activity.ComponentActivity
+import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -187,7 +187,7 @@ fun FocusRing(at: Offset?, onDone: () -> Unit) {
 @Composable
 fun CaptureWindow(rotateFreely: Boolean) {
     val view = LocalView.current
-    val activity = LocalContext.current as? ComponentActivity ?: return
+    val activity = LocalActivity.current ?: return
     DisposableEffect(Unit) {
         val bars = WindowCompat.getInsetsController(activity.window, view)
         bars.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE

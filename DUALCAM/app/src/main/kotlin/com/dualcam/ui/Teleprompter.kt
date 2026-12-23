@@ -140,7 +140,7 @@ private fun Page(state: SharedPrompter.State, style: PrompterStyle, onMoveTo: (I
                 .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen; alpha = style.textOpacity; if (style.mirrored) scaleX = -1f }
                 .drawWithContent {
                     drawContent()
-                    drawRect(Brush.verticalGradient(0f to Color.Transparent, 0.16f to Color.Black, 0.82f to Color.Black, 1f to Color.Transparent), blendMode = BlendMode.DstIn)
+                    drawRect(Brush.verticalGradient(0f to Color.Transparent, 0.16f to Color.Black, 0.74f to Color.Black, 0.93f to Color.Transparent), blendMode = BlendMode.DstIn)
                 },
         ) {
             items(index.sentences.size, key = { it }) { i ->

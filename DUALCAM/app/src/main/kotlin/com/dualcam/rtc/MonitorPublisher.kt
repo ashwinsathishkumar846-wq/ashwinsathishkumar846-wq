@@ -57,6 +57,9 @@ class MonitorPublisher @Inject constructor(
     @Volatile private var target: VideoSource? = null
     @Volatile private var minFrameGapNs = 0L
 
+    /** Loads WebRTC ahead of time, so that the first picture appears quickly. */
+    fun prepare() = rtcLaunch { rtc.factory }
+
     fun start(streamId: String, send: (Message) -> Unit) = rtcLaunch {
         closeStream()
         val factory = rtc.factory

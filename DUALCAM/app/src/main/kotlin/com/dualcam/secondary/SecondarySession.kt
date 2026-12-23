@@ -244,7 +244,12 @@ class SecondarySession @Inject constructor(
     fun slide(c: Command) {
         sliders.getOrPut(c::class) {
             MutableStateFlow<Command?>(null).also { flow ->
-                scope.launch { flow.filterNotNull().collect { latest -> send(latest).error?.takeIf { it.code != ErrorCode.NOT_CONNECTED }?.let { _messages.tryEmit(it.message) } } }
+                scope.launch {
+                    flow.filterNotNull().collect { latest ->
+                        send(latest).error?.takeIf { it.code != ErrorCode.NOT_CONNECTED }?.let { _messages.tryEmit(it.message) }
+                        flow.compareAndSet(latest, null) // choosing the same value again later must work
+                    }
+                }
             }
         }.value = c
     }
@@ -290,8 +295,11 @@ class SecondarySession @Inject constructor(
         scope.launch {
             val ack = send(c)
             unconfirmed--
-            if (ack.error?.code == ErrorCode.NOT_CONNECTED) _sync.value = SyncState.OFFLINE
-            else if (unconfirmed == 0) _sync.value = SyncState.SYNCED
+            when (ack.error?.code) {
+                null -> if (unconfirmed == 0) _sync.value = SyncState.SYNCED
+                ErrorCode.NOT_CONNECTED -> _sync.value = SyncState.OFFLINE
+                else -> if (c is UpdateScript) ack.error?.let { _messages.tryEmit(it.message) } // stays "syncing"
+            }
         }
     }
 
