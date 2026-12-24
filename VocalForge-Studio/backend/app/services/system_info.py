@@ -39,8 +39,9 @@ def computer_model() -> str:
 
 def os_name() -> str:
     if sys.platform == "win32":
-        build = sys.getwindowsversion().build
-        return f"Windows {'11' if build >= 22000 else platform.release()} (build {build})"
+        v = sys.getwindowsversion()
+        name = platform.release() if v.product_type == 3 else "11" if v.build >= 22000 else "10"  # 3 is a server edition
+        return f"Windows {name if 'erver' in name or v.product_type != 3 else 'Server ' + name} (build {v.build})"
     return f"{platform.system()} {platform.release()}"
 
 

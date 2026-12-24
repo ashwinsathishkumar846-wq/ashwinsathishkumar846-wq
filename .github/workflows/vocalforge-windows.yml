@@ -57,3 +57,21 @@ jobs:
           .venv\Scripts\python.exe scripts\benchmark.py --quick > "%RUNNER_TEMP%\bench.txt" 2>&1
           type "%RUNNER_TEMP%\bench.txt"
           powershell -NoProfile -Command "Get-Content (Join-Path $env:RUNNER_TEMP 'bench.txt') | Where-Object { $_.Trim() } | ForEach-Object { Write-Output ('::notice title=benchmark::' + $_) }"
+
+  openvino:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - name: SETUP.bat with OpenVINO, then a repair run
+        shell: cmd
+        run: |
+          set "PATH=%SystemRoot%\System32;%SystemRoot%;%SystemRoot%\System32\WindowsPowerShell\v1.0"
+          cd VocalForge-Studio
+          call SETUP.bat /minimal /openvino /nopause > "%RUNNER_TEMP%\setup.txt" 2>&1
+          set CODE=%ERRORLEVEL%
+          if "%CODE%"=="0" call SETUP.bat /minimal /openvino /nopause > "%RUNNER_TEMP%\setup.txt" 2>&1
+          if "%CODE%"=="0" set CODE=%ERRORLEVEL%
+          type "%RUNNER_TEMP%\setup.txt"
+          powershell -NoProfile -Command "$t = (Get-Content -Encoding utf8 (Join-Path $env:RUNNER_TEMP 'setup.txt') | Where-Object { $_.Trim() } | Select-Object -Last 22) -join '%%0A'; Write-Output ('::notice title=SETUP.bat openvino::' + $t)"
+          exit /b %CODE%
