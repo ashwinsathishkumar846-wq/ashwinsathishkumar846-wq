@@ -46,7 +46,7 @@ private fun Navigation() {
                 onScripts = { nav.navigate("scripts") }, onSettings = { nav.navigate("settings") },
             )
         }
-        composable("primary") { PrimaryScreen(onScripts = { nav.navigate("scripts") }, onLeave = ::home) }
+        composable("primary") { PrimaryScreen(onScripts = { nav.navigate("scripts") }, onModels = { nav.navigate("models") }, onLeave = ::home) }
         composable("pair") { PairingScreen(onBack = back, onConnected = { nav.navigate("monitor") { popUpTo("welcome") } }) }
         composable("monitor") {
             MonitorScreen(onScripts = { nav.navigate("scripts") }, onModels = { nav.navigate("models") }, onPair = { nav.navigate("pair") { popUpTo("welcome") } }, onLeave = ::home)

@@ -9,8 +9,8 @@ Android 10 or newer. The same APK goes on both phones.
 
 ## First use
 
-1. **Secondary phone, once, with internet:** Settings, Voice models, download the language of your
-   script (English: 41 MB). It works offline afterwards.
+1. **Once, with internet, best on both phones:** Settings, Voice models, download the language of your
+   script (English: about 40 MB). It works offline afterwards. Any English model follows any English script.
 2. **Primary phone:** put it on the tripod, open DUALCAM, choose *Primary camera* and allow camera and
    microphone. The pairing page opens.
 3. **Secondary phone:** choose *Secondary controller* and scan the code.
@@ -33,9 +33,20 @@ The video is in the gallery of the primary phone, in the album DUALCAM (`Movies/
 
 | Mode | Behaviour |
 | --- | --- |
-| Voice | Follows what you say. The secondary listens. |
+| Voice | Follows what you say. The phone that understands you listens: the secondary, or else the primary. |
 | Auto | Scrolls at the chosen speed. |
 | Manual | Moves only by hand. |
+
+The line at the top always says what voice following is doing:
+
+| Shown | Meaning |
+| --- | --- |
+| Listening. Read aloud | The microphone is on. Start with the bright words. |
+| Following you | The text moves with you. The recognised words are shown next to it. |
+| Looking for your place | Words are heard but do not match the script. Check the language, or tap the word you are at. |
+| Primary phone / Second phone is listening | The other phone does it. |
+| Voice is off / paused | Tap it to turn it on. |
+| Voice does not work yet | The reason and a button are shown below it. |
 
 In every mode you can drag the text or tap a word on either phone. Voice following continues from there.
 

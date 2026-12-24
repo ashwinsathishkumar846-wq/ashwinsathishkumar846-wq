@@ -3,6 +3,7 @@ package com.dualcam
 import com.dualcam.data.SettingsRepository
 import com.dualcam.primary.PrimarySession
 import com.dualcam.secondary.SecondarySession
+import com.dualcam.speech.VoskEngine
 import dagger.hilt.EntryPoint
 import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
@@ -14,4 +15,5 @@ interface DebugAccess {
     fun primary(): PrimarySession
     fun secondary(): SecondarySession
     fun settings(): SettingsRepository
+    fun engine(): VoskEngine
 }

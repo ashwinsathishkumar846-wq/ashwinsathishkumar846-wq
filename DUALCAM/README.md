@@ -11,13 +11,13 @@ encrypted, without a server or an account.
 | --- | --- |
 | Records with the phone's own camera in up to 4K, where the camera supports it | Live monitor over WebRTC |
 | Saves to the gallery, album DUALCAM | Record, pause, stop, zoom, exposure, focus, light, camera, format |
-| Shows the teleprompter above the preview, never in the video | Runs the offline speech recogniser |
+| Shows the teleprompter above the preview, never in the video | Listens and follows your voice; the primary takes over when it cannot |
 | Keeps recording when the other phone disappears | Reconnects by itself and restores everything |
 
 ## Start
 
 1. Install the APK on both phones (Android 10 or newer).
-2. On the secondary, download a voice model once: Settings, Voice models.
+2. Download a voice model once, best on both phones: Settings, Voice models.
 3. Choose the roles, scan the code, paste a script, press record.
 
 Details, hotspot use, building and signing: [docs/SETUP.md](docs/SETUP.md)

@@ -47,6 +47,9 @@ import com.dualcam.net.HotspotState
 import com.dualcam.primary.PairingInfo
 import com.dualcam.speech.ModelCatalog
 import com.dualcam.speech.ModelState
+import com.dualcam.speech.VoiceStatus
+import com.dualcam.core.prompter.TrackingStatus
+import com.dualcam.core.speech.SpeechEngineState
 import com.dualcam.ui.CaptureConsole
 import com.dualcam.ui.Chip
 import com.dualcam.ui.ConsoleActions
@@ -60,6 +63,7 @@ import com.dualcam.ui.screens.PairingSheet
 import com.dualcam.ui.screens.ScriptsContent
 import com.dualcam.ui.screens.SettingsContent
 import com.dualcam.ui.screens.VoiceModelsContent
+import com.dualcam.ui.screens.VoicePanel
 import com.dualcam.ui.screens.WelcomeContent
 import com.dualcam.ui.screens.pictureAt
 import org.junit.Assert.assertEquals
@@ -241,6 +245,44 @@ class ScreensTest {
         rule.onNodeWithText("Ready to use offline").assertIsDisplayed()
         rule.onNodeWithText("Install from file").assertIsDisplayed()
         assertNull(asked)
+    }
+
+    @Test fun `the voice panel says why the text does not move and offers the way out`() {
+        var engine by mutableStateOf<SpeechEngineState>(SpeechEngineState.Failed(SpeechEngineState.Reason.MODEL_MISSING, "Download the English (India) voice model first."))
+        var control by mutableStateOf(PromptControl())
+        var other by mutableStateOf(false)
+        var voice by mutableStateOf(VoiceStatus())
+        val clicks = ArrayList<String>()
+        show { VoicePanel(engine, voice, control, other, "Primary phone", { clicks += "on" }, { clicks += "manual" }, { clicks += "models" }, { clicks += "allow" }, { clicks += "retry" }) }
+        rule.onNodeWithText("Download the English (India) voice model first.").assertIsDisplayed()
+        rule.onNodeWithText("Voice models").performClick()
+        other = true
+        rule.onNodeWithText("Primary phone is listening").assertIsDisplayed()
+        assertTrue(rule.onAllNodesWithText("Voice models").fetchSemanticsNodes().isEmpty())
+        other = false; engine = SpeechEngineState.Listening
+        rule.onNodeWithText("Listening. Read aloud").assertIsDisplayed()
+        voice = VoiceStatus(TrackingStatus.FOLLOWING, 0.9f, "welcome to our studio")
+        rule.onNodeWithText("Following you").assertIsDisplayed()
+        rule.onNodeWithText("welcome to our studio").assertIsDisplayed()
+        control = PromptControl(PromptMode.MANUAL)
+        rule.onNodeWithText("Voice is off. Tap to turn on").performClick()
+        assertEquals(listOf("models", "on"), clicks)
+    }
+
+    @Test fun `the console shows the voice state above the picture`() {
+        var engine by mutableStateOf<SpeechEngineState>(SpeechEngineState.Listening)
+        show {
+            CaptureConsole(
+                ConsoleState(camera, RecordingPhase.RECORDING, 12_000, true, prompter.state.value, PromptControl(), PrompterStyle()),
+                ConsoleActions({}, {}, {}, {}, {}, {}), status = { Chip("Pixel", dot = Palette.good) },
+                notice = { VoicePanel(engine, VoiceStatus(TrackingStatus.FOLLOWING, 0.9f, "you how one person can record a"), PromptControl(), false, "Second phone", {}, {}, {}, {}, {}) },
+            ) { Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF3A4653), Color(0xFF6B5B4B))))) }
+        }
+        rule.onNodeWithText("Following you").assertIsDisplayed()
+        shot("voice-following")
+        engine = SpeechEngineState.Failed(SpeechEngineState.Reason.MODEL_MISSING, "Download the English (India) voice model first.")
+        rule.onNodeWithText("Voice models").assertIsDisplayed()
+        shot("voice-missing")
     }
 
     @Test fun `taps map to the visible picture`() {

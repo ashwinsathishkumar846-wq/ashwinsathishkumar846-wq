@@ -103,6 +103,12 @@ data class RtcIce(val streamId: String, val sdpMid: String, val sdpMLineIndex: I
 /** The secondary no longer shows the monitor, so the primary can stop encoding it. */
 @Serializable @SerialName("RTC_CLOSE") data class RtcClose(val streamId: String) : Message
 
+/**
+ * Whether the sender listens to the speaker ([active]) and still understands the script
+ * ([following]). The primary listens itself whenever the secondary does not follow.
+ */
+@Serializable @SerialName("VOICE_LISTENING") data class VoiceListening(val active: Boolean = false, val following: Boolean = false) : Message
+
 /** Lets the secondary come back after a network loss or restart without pairing again. Encrypted in transit. */
 @Serializable @SerialName("RESUME_TICKET")
 data class ResumeTicket(val secret: String, val expiresAt: Long) : Message {

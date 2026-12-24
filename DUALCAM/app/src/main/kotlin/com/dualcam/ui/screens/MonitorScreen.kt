@@ -2,8 +2,6 @@ package com.dualcam.ui.screens
 
 import android.os.SystemClock
 import androidx.activity.compose.BackHandler
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -14,7 +12,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -43,18 +40,13 @@ import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.dualcam.core.camera.FocusMode
 import com.dualcam.core.camera.RecordingPhase
-import com.dualcam.core.prompter.PromptMode
-import com.dualcam.core.prompter.TrackingStatus
 import com.dualcam.core.protocol.SetFocus
-import com.dualcam.core.protocol.SetPromptMode
 import com.dualcam.core.session.EndReason
 import com.dualcam.core.session.LinkState
-import com.dualcam.core.speech.SpeechEngineState
 import com.dualcam.rtc.MonitorState
 import com.dualcam.rtc.MonitorViewer
 import com.dualcam.secondary.RemoteRecording
 import com.dualcam.secondary.SyncState
-import com.dualcam.secondary.VoiceStatus
 import com.dualcam.ui.CaptureConsole
 import com.dualcam.ui.Chip
 import com.dualcam.ui.ConsoleActions
@@ -64,7 +56,6 @@ import com.dualcam.ui.PrimaryButton
 import com.dualcam.ui.QuietButton
 import com.dualcam.ui.SecondaryViewModel
 import com.dualcam.ui.Toasts
-import com.dualcam.ui.glass
 import kotlinx.coroutines.delay
 import org.webrtc.RendererCommon
 import org.webrtc.SurfaceViewRenderer
@@ -79,8 +70,7 @@ fun MonitorScreen(onScripts: () -> Unit, onModels: () -> Unit, onPair: () -> Uni
     val control by s.control.collectAsStateWithLifecycle()
     val pending by s.pending.collectAsStateWithLifecycle()
     val monitor by s.monitor.state.collectAsStateWithLifecycle()
-    val speech by s.speech.state.collectAsStateWithLifecycle()
-    val voice by s.voice.collectAsStateWithLifecycle()
+    val primaryVoice by s.primaryVoice.collectAsStateWithLifecycle()
     val sync by s.sync.collectAsStateWithLifecycle()
     val roundTrip by s.roundTripMs.collectAsStateWithLifecycle()
     val style by vm.style.collectAsStateWithLifecycle()
@@ -94,7 +84,6 @@ fun MonitorScreen(onScripts: () -> Unit, onModels: () -> Unit, onPair: () -> Uni
         onStopOrDispose { s.setVisible(false) }
     }
     BackHandler { confirmLeave = true }
-    val microphone = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { s.restartVoice() }
 
     Box(Modifier.fillMaxSize()) {
         CaptureConsole(
@@ -103,21 +92,9 @@ fun MonitorScreen(onScripts: () -> Unit, onModels: () -> Unit, onPair: () -> Uni
             status = { QualityChip(online, monitor, roundTrip) },
             notice = {
                 Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    if (!prompter.index.isEmpty) {
-                        SyncChip(sync)
-                        if (control.mode == PromptMode.VOICE) VoiceChip(speech, voice, control.running)
-                    }
+                    if (!prompter.index.isEmpty) SyncChip(sync)
                 }
-                val failed = (speech as? SpeechEngineState.Failed)?.takeIf { control.mode == PromptMode.VOICE && control.running && !prompter.index.isEmpty }
-                failed?.let { f ->
-                    VoiceProblem(
-                        f.detail,
-                        when (f.reason) { SpeechEngineState.Reason.MODEL_MISSING, SpeechEngineState.Reason.MODEL_INVALID -> "Voice models" to onModels
-                            SpeechEngineState.Reason.PERMISSION -> "Allow microphone" to { microphone.launch(android.Manifest.permission.RECORD_AUDIO) }
-                            else -> "Try again" to s::restartVoice },
-                        if (online) ({ s.perform(SetPromptMode(PromptMode.MANUAL)) }) else null,
-                    )
-                }
+                if (!prompter.index.isEmpty) VoicePanel(s.follower, control, otherListens = primaryVoice.active, otherName = "Primary phone", canControl = online, perform = s::perform, onModels = onModels)
                 if (online) camera.problem?.let { CameraProblem(it, null) }
             },
         ) {
@@ -168,31 +145,6 @@ private fun SyncChip(s: SyncState) {
         SyncState.SYNCED -> Chip("Script synced", dot = Palette.good)
         SyncState.SYNCING -> Chip("Syncing script", dot = Palette.amber)
         SyncState.OFFLINE -> Chip("Script on this phone only", dot = Color(0x66FFFFFF))
-    }
-}
-
-@Composable
-private fun VoiceChip(e: SpeechEngineState, v: VoiceStatus, running: Boolean) {
-    val (text, color) = when {
-        !running -> "Voice paused" to Color(0x66FFFFFF)
-        e is SpeechEngineState.Failed -> "Voice off" to Palette.tally
-        e !is SpeechEngineState.Listening -> "Preparing voice" to Palette.amber
-        v.tracking == TrackingStatus.FOLLOWING && v.confidence >= 0.4f -> "Following you" to Palette.good
-        v.tracking == TrackingStatus.FINISHED -> "End of script" to Palette.good
-        v.tracking == TrackingStatus.WAITING -> "Listening" to Palette.good
-        else -> "Waiting for the script" to Palette.amber
-    }
-    Chip(text, dot = color)
-}
-
-@Composable
-private fun VoiceProblem(text: String, fix: Pair<String, () -> Unit>, onManual: (() -> Unit)?) {
-    Column(Modifier.padding(top = 8.dp).fillMaxWidth().glass(RoundedCornerShape(20.dp)).padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Text(text, style = MaterialTheme.typography.bodyMedium)
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            PrimaryButton(fix.first, fix.second)
-            onManual?.let { QuietButton("Scroll by hand", it) }
-        }
     }
 }
 

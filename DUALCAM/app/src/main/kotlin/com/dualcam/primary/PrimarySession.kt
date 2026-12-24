@@ -20,6 +20,7 @@ import com.dualcam.core.protocol.*
 import com.dualcam.core.session.HostEvent
 import com.dualcam.core.session.HostServer
 import com.dualcam.core.session.PeerInfo
+import com.dualcam.core.speech.SpeechRecognitionEngine
 import com.dualcam.data.ScriptLibrary
 import com.dualcam.data.SessionDao
 import com.dualcam.data.SessionEntity
@@ -30,6 +31,8 @@ import com.dualcam.net.Hotspot
 import com.dualcam.net.HotspotState
 import com.dualcam.net.LocalNetwork
 import com.dualcam.rtc.MonitorPublisher
+import com.dualcam.speech.ModelRepository
+import com.dualcam.speech.VoiceFollower
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -47,6 +50,7 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
@@ -79,11 +83,17 @@ class PrimarySession @Inject constructor(
     private val settings: SettingsRepository,
     private val library: ScriptLibrary,
     private val sessions: SessionDao,
+    speech: SpeechRecognitionEngine,
+    models: ModelRepository,
 ) {
     val prompter = SharedPrompter(DeviceRole.PRIMARY)
 
     private val _control = MutableStateFlow(PromptControl())
     val control: StateFlow<PromptControl> = _control.asStateFlow()
+    private val _peerVoice = MutableStateFlow(VoiceListening())
+    val peerVoice: StateFlow<VoiceListening> = _peerVoice.asStateFlow()
+    /** Listens on this phone while the secondary is away, has no voice model or cannot hear the speaker. */
+    val follower = VoiceFollower(speech, models, settings, prompter, DeviceRole.PRIMARY, control, _peerVoice.map { !it.following }) { server?.send(CursorEvent(it)) }
     private val _peer = MutableStateFlow<PeerInfo?>(null)
     val peer: StateFlow<PeerInfo?> = _peer.asStateFlow()
     private val _pairing = MutableStateFlow<PairingInfo?>(null)
@@ -122,6 +132,8 @@ class PrimarySession @Inject constructor(
             launch { broadcastCamera() }
             launch { broadcastRecording() }
             launch { autoScroll() }
+            launch { follower.run() }
+            launch { follower.report.collect { server?.send(it) } }
             launch { adaptMonitor() }
             launch { rememberFormat() }
             runCatching { power.addThermalStatusListener(context.mainExecutor, thermalListener) }
@@ -156,6 +168,7 @@ class PrimarySession @Inject constructor(
         scope = null
         owner = null
         _peer.value = null
+        _peerVoice.value = VoiceListening()
         _pairing.value = null
     }
 
@@ -166,7 +179,7 @@ class PrimarySession @Inject constructor(
 
     /** Runs a command from either phone. Both use the same path and get the same answer. */
     suspend fun execute(command: Command): CommandResult = when (command) {
-        StartRecording -> camera.startRecording(settings.current().recordAudio)
+        StartRecording -> camera.startRecording(settings.current().recordAudio).also { if (it is CommandResult.Done) startReading() }
         StopRecording -> camera.stopRecording()
         PauseRecording -> camera.pauseRecording()
         ResumeRecording -> camera.resumeRecording()
@@ -189,6 +202,13 @@ class PrimarySession @Inject constructor(
             CommandResult.Done()
         }
         is RequestStream -> requestStream(command)
+    }
+
+    /** Recording has begun: a paused text runs again, and one that was read to the end starts over. */
+    private suspend fun startReading() {
+        val p = prompter.state.value
+        if (!p.index.isEmpty && p.cursor.tokenIndex >= p.index.words.size) moveTo(0)
+        if (!_control.value.running) control { it.copy(running = true) }
     }
 
     private fun requestStream(c: RequestStream): CommandResult {
@@ -239,11 +259,13 @@ class PrimarySession @Inject constructor(
                 _peer.value = e.peer
                 locks?.wifi(true)
                 host.send(snapshot())
+                s.launch { host.send(follower.report.first()) }
                 s.launch { rememberSession(host.sessionId, e.peer.name) }
                 _messages.tryEmit(if (e.resumed) "${e.peer.name} is back" else "${e.peer.name} connected")
             }
             is HostEvent.PeerLost -> {
                 _peer.value = null
+                _peerVoice.value = VoiceListening()
                 publisher.stop()
                 locks?.wifi(false)
                 _messages.tryEmit(
@@ -255,6 +277,7 @@ class PrimarySession @Inject constructor(
                 // Each command runs on its own: stopping must not wait for a slow camera switch.
                 is Command -> s.launch { host.send(executor.execute(e.envelope.id, m)) }
                 is Snapshot -> merge(host, m)
+                is VoiceListening -> _peerVoice.value = m
                 RequestScript -> prompter.state.value.let { p -> p.script?.let { host.send(ScriptEvent(it)); host.send(CursorEvent(p.cursor)) } }
                 is RtcAnswer -> publisher.onAnswer(m)
                 is RtcIce -> publisher.onIce(m)

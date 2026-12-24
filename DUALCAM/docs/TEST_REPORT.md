@@ -1,7 +1,11 @@
 # Test report
 
-State of version 1.0.0. "Passed" is only written where the test was run. No test in this report was
-done on physical phones.
+State of version 1.0.1. "Passed" is only written where the test was run. No test in this report was
+done on physical phones by the developer.
+
+Version 1.0.1 answers a report from real phones: script shown, English (India) model installed, but the
+text did not move while recording. Cause: new scripts are marked English (US), and only the model of
+exactly that variant was accepted. In addition, the primary phone never listened. Both are changed.
 
 ## Automated tests on the development computer
 
@@ -12,12 +16,13 @@ done on physical phones.
 | TextTest | 10 | Normalisation, tokens, numbers, contractions, similarity, other scripts | Passed |
 | ScriptTrackerTest | 16 | Cursor tracking, wrong, skipped and repeated words, duplicate sentences, ad-libs, pauses, going back, long scripts | Passed |
 | SharedPrompterTest | 10 | Position ownership between the phones, manual hold, automatic scrolling | Passed |
-| ProtocolTest | 18 | Message serialisation, validation of every command, duplicates, acknowledgements, session state, encryption, replay | Passed |
+| ProtocolTest | 19 | Quiet speech, message serialisation, validation of every command, duplicates, acknowledgements, session state, encryption, replay | Passed |
 | LinkIntegrationTest | 16 | Two real endpoints over real sockets: QR and code pairing, wrong and used codes, remote recording, script sync, WebRTC signalling order, connection loss, changed address, restart, takeover | Passed |
 | CameraMathTest | 4 | Focus coordinates, formats, plane copies | Passed |
 | VoskFollowingTest | 2 | Real offline recogniser with a 53 second recording | Passed |
 | StorageTest | 8 | Scripts, sessions, settings and reconnect ticket after a restart, unsafe model archives, recording check | Passed |
-| ScreensTest | 13 | Real screens: every control sends the right command, the record button waits for confirmation, dragging the text | Passed |
+| VoiceFollowerTest | 2 | English (US) script with the English (India) model, the primary listens until the secondary follows, pause and resume | Passed |
+| ScreensTest | 15 | Real screens: the voice state and its reasons, every control sends the right command, the record button waits for confirmation, dragging the text | Passed |
 
 The camera and recorder in LinkIntegrationTest are test doubles, because a computer has none. The
 app itself contains no simulated camera, picture or recognition.
@@ -27,6 +32,9 @@ Voice following in numbers:
 * With the real recogniser and synthetic speech, containing an ad-lib, a pause and two skipped
   sentences, the text caught up 1.1 seconds after the skip and finished on the last word. Synthetic
   speech is clearer than a person in a real room.
+* With the English (India) model and the same American-sounding synthetic speech: with the script as a
+  hint (the default) the text followed throughout, caught up 1.1 seconds after the skip and ended 3 words
+  before the end. Without the hint it caught up only after 7.5 seconds. Keep "Use the script as a hint" on.
 * With simulated recognition errors in 10, 20 and 30 % of the words, the position was more than six
   words off in 0.00, 0.05 and 0.95 % of the updates. No wrong jump occurred in 10 200 updates.
 

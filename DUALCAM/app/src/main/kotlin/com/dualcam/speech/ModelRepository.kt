@@ -47,8 +47,20 @@ class ModelRepository @Inject constructor(
 
     private fun isInstalled(m: SpeechModel) = File(root, m.name).isDirectory
 
-    /** Folder of the model for a language, or null when it still has to be downloaded. */
-    fun directory(language: String): File? = ModelCatalog.forLanguage(language)?.let { File(root, it.name) }?.takeIf { it.isDirectory }
+    /**
+     * The installed model for a language, or null when one still has to be downloaded. Any variant
+     * will do: a script marked English (US) is followed with the English (India) model when that is
+     * the one on this phone.
+     */
+    fun installedFor(language: String): SpeechModel? =
+        ModelCatalog.forLanguage(language)?.takeIf(::isInstalled) ?: ModelCatalog.variants(language).firstOrNull(::isInstalled)
+
+    fun directory(language: String): File? = installedFor(language)?.let { File(root, it.name) }
+
+    /** Language for a new script: the last choice when it can be followed, or else what is installed. */
+    fun languageForNewScript(last: String): String = installedFor(last)?.language
+        ?: ModelCatalog.models.firstOrNull(::isInstalled)?.language
+        ?: last
 
     fun download(m: SpeechModel) = run(m) { zip ->
         val c = URL(m.url).openConnection() as HttpURLConnection

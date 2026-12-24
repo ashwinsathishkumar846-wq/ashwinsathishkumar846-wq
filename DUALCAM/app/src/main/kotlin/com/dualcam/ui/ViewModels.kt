@@ -176,6 +176,7 @@ class EditorViewModel @Inject constructor(
     private val settings: SettingsRepository,
     private val primary: PrimarySession,
     private val secondary: SecondarySession,
+    private val models: ModelRepository,
     @ApplicationContext private val context: Context,
     @AppScope private val appScope: CoroutineScope,
 ) : ViewModel() {
@@ -186,7 +187,7 @@ class EditorViewModel @Inject constructor(
     init {
         viewModelScope.launch {
             val e = dao.find(id)
-            _draft.value = if (e != null) Draft(e.title, e.language, e.text, loaded = true) else Draft(language = settings.current().speechLanguage, loaded = true)
+            _draft.value = if (e != null) Draft(e.title, e.language, e.text, loaded = true) else Draft(language = models.languageForNewScript(settings.current().speechLanguage), loaded = true)
         }
     }
 

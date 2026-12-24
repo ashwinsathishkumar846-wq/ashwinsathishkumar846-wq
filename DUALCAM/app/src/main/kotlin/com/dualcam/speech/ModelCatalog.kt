@@ -40,7 +40,10 @@ object ModelCatalog {
     /** Exact tag first, then any model of the same language. */
     fun forLanguage(tag: String): SpeechModel? =
         models.firstOrNull { it.language.equals(tag, ignoreCase = true) }
-            ?: models.firstOrNull { it.language.substringBefore('-').equals(tag.substringBefore('-'), ignoreCase = true) }
+            ?: variants(tag).firstOrNull()
+
+    /** All models of a language, whatever the country. */
+    fun variants(tag: String): List<SpeechModel> = models.filter { it.language.substringBefore('-').equals(tag.substringBefore('-'), ignoreCase = true) }
 
     fun label(tag: String): String = forLanguage(tag)?.label ?: tag
 }

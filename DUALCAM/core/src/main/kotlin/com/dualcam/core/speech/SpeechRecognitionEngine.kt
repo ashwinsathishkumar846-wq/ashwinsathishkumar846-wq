@@ -32,7 +32,8 @@ interface SpeechRecognitionEngine {
      *
      * @param expectedPhrases sentences the speaker is likely to say (see [SpeechHints]). Engines
      * that support it use them to recognise the script far more reliably; others ignore them.
+     * @param besideCamera true on the phone that also records, so that both share one microphone setup
      */
-    fun start(language: String, expectedPhrases: List<String> = emptyList())
+    fun start(language: String, expectedPhrases: List<String> = emptyList(), besideCamera: Boolean = false)
     fun stop()
 }

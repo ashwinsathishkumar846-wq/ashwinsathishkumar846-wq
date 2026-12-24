@@ -84,16 +84,16 @@ import com.dualcam.ui.glass
 import kotlinx.coroutines.delay
 
 @Composable
-fun PrimaryScreen(onScripts: () -> Unit, onLeave: () -> Unit, vm: PrimaryViewModel = hiltViewModel()) =
+fun PrimaryScreen(onScripts: () -> Unit, onModels: () -> Unit, onLeave: () -> Unit, vm: PrimaryViewModel = hiltViewModel()) =
     PermissionGate("Primary camera", listOf(Asks.camera, Asks.sound, Asks.network, Asks.notifications), onLeave) {
         val running by vm.session.running.collectAsStateWithLifecycle()
         LaunchedEffect(Unit) { vm.open() }
         CaptureWindow(rotateFreely = true)
-        if (running) Running(vm, onScripts, onLeave) else Box(Modifier.fillMaxSize().background(Color.Black), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
+        if (running) Running(vm, onScripts, onModels, onLeave) else Box(Modifier.fillMaxSize().background(Color.Black), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
     }
 
 @Composable
-private fun Running(vm: PrimaryViewModel, onScripts: () -> Unit, onLeave: () -> Unit) {
+private fun Running(vm: PrimaryViewModel, onScripts: () -> Unit, onModels: () -> Unit, onLeave: () -> Unit) {
     val s = vm.session
     val camera by s.camera.status.collectAsStateWithLifecycle()
     val recording by s.camera.recording.collectAsStateWithLifecycle()
@@ -101,6 +101,7 @@ private fun Running(vm: PrimaryViewModel, onScripts: () -> Unit, onLeave: () -> 
     val control by s.control.collectAsStateWithLifecycle()
     val peer by s.peer.collectAsStateWithLifecycle()
     val pairing by s.pairing.collectAsStateWithLifecycle()
+    val peerVoice by s.peerVoice.collectAsStateWithLifecycle()
     val hotspot by s.hotspot.state.collectAsStateWithLifecycle()
     val style by vm.style.collectAsStateWithLifecycle()
     var showPairing by rememberSaveable { mutableStateOf(true) }
@@ -117,7 +118,10 @@ private fun Running(vm: PrimaryViewModel, onScripts: () -> Unit, onLeave: () -> 
                 if (p != null) Chip(p.name, Modifier.widthIn(max = 150.dp), dot = Palette.good, onClick = { showPairing = true })
                 else Chip("Pair", icon = Icons.Phones, onClick = { showPairing = true })
             },
-            notice = { camera.problem?.let { CameraProblem(it, s::reopenCamera) } },
+            notice = {
+                if (!prompter.index.isEmpty) VoicePanel(s.follower, control, otherListens = peerVoice.active, otherName = "Second phone", canControl = true, perform = s::perform, onModels = onModels)
+                camera.problem?.let { CameraProblem(it, s::reopenCamera) }
+            },
         ) { LocalPreview(vm) }
         if (showPairing) PairingSheet(pairing, hotspot, peer?.name, s.hotspot::start, s.hotspot::stop, s::renewCode, s::disconnectPeer) { showPairing = false }
         Toasts(s.messages, Modifier.align(Alignment.BottomCenter).padding(bottom = 170.dp))

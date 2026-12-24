@@ -6,20 +6,13 @@ import com.dualcam.core.camera.RecordingPhase
 import com.dualcam.core.camera.RecordingStatus
 import com.dualcam.core.prompter.CursorSource
 import com.dualcam.core.prompter.DeviceRole
-import com.dualcam.core.prompter.PromptCursor
-import com.dualcam.core.prompter.PromptMode
-import com.dualcam.core.prompter.ScriptTracker
 import com.dualcam.core.prompter.SharedPrompter
-import com.dualcam.core.prompter.TrackingStatus
 import com.dualcam.core.protocol.*
 import com.dualcam.core.security.Secrets
 import com.dualcam.core.session.ConnectTarget
 import com.dualcam.core.session.ControllerClient
 import com.dualcam.core.session.LinkState
-import com.dualcam.core.speech.SpeechEngineState
-import com.dualcam.core.speech.SpeechHints
 import com.dualcam.core.speech.SpeechRecognitionEngine
-import com.dualcam.core.text.ScriptIndex
 import com.dualcam.data.ResumeStore
 import com.dualcam.data.ScriptLibrary
 import com.dualcam.data.SessionDao
@@ -31,6 +24,7 @@ import com.dualcam.net.LocalNetwork
 import com.dualcam.rtc.MonitorState
 import com.dualcam.rtc.MonitorViewer
 import com.dualcam.speech.ModelRepository
+import com.dualcam.speech.VoiceFollower
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.BufferOverflow
@@ -59,8 +53,6 @@ import kotlin.reflect.KClass
 /** Whether the primary has confirmed the script and position shown here. */
 enum class SyncState { OFFLINE, SYNCING, SYNCED }
 
-data class VoiceStatus(val tracking: TrackingStatus = TrackingStatus.WAITING, val confidence: Float = 0f)
-
 /** Recording state of the primary, with the local time it arrived so that the timer runs smoothly. */
 data class RemoteRecording(val status: RecordingStatus = RecordingStatus(), val receivedAt: Long = 0)
 
@@ -77,9 +69,9 @@ class SecondarySession @Inject constructor(
     private val resume: ResumeStore,
     private val discovery: Discovery,
     private val network: LocalNetwork,
-    private val models: ModelRepository,
+    models: ModelRepository,
     val monitor: MonitorViewer,
-    val speech: SpeechRecognitionEngine,
+    speech: SpeechRecognitionEngine,
 ) {
     val prompter = SharedPrompter(DeviceRole.SECONDARY)
 
@@ -91,8 +83,6 @@ class SecondarySession @Inject constructor(
     val recording: StateFlow<RemoteRecording> = _recording.asStateFlow()
     private val _control = MutableStateFlow(PromptControl())
     val control: StateFlow<PromptControl> = _control.asStateFlow()
-    private val _voice = MutableStateFlow(VoiceStatus())
-    val voice: StateFlow<VoiceStatus> = _voice.asStateFlow()
     private val _roundTrip = MutableStateFlow<Int?>(null)
     val roundTripMs: StateFlow<Int?> = _roundTrip.asStateFlow()
     /** Commands that were sent and are not confirmed yet. */
@@ -103,6 +93,10 @@ class SecondarySession @Inject constructor(
 
     /** True while the controller screen is in front. The microphone and the monitor only run then. */
     private val visible = MutableStateFlow(false)
+    /** Listens on this phone. The primary takes over when this phone cannot hear or follow the speaker. */
+    val follower = VoiceFollower(speech, models, settings, prompter, DeviceRole.SECONDARY, control, visible) { push(UpdateCursor(it)) }
+    private val _primaryVoice = MutableStateFlow(VoiceListening())
+    val primaryVoice: StateFlow<VoiceListening> = _primaryVoice.asStateFlow()
     private val client = MutableStateFlow<ControllerClient?>(null)
     private var starting = false
     private val locks by lazy { network.Locks("secondary") }
@@ -122,8 +116,8 @@ class SecondarySession @Inject constructor(
         scope.launch { network.changes.debounce(500).collect { c.retryNow() } }
         scope.launch { rememberScripts() }
         scope.launch { keepMonitorRunning(c) }
-        scope.launch { followVoice() }
-        scope.launch { runMicrophone() }
+        scope.launch { follower.run() }
+        scope.launch { reportListening(c) }
         return c
     }
 
@@ -160,6 +154,7 @@ class SecondarySession @Inject constructor(
     private suspend fun onLink(s: LinkState) {
         val before = _link.value
         _link.value = s
+        if (s !is LinkState.Connected) _primaryVoice.value = VoiceListening()
         locks.wifi(s is LinkState.Connected)
         when (s) {
             is LinkState.Connected -> {
@@ -200,6 +195,7 @@ class SecondarySession @Inject constructor(
                 _messages.tryEmit("Script updated from the primary phone")
             }
             is CursorEvent -> prompter.receive(m.cursor)
+            is VoiceListening -> _primaryVoice.value = m
             RequestScript -> prompter.state.value.let { p ->
                 p.script?.let { push(UpdateScript(it)); push(UpdateCursor(p.cursor)) }
             }
@@ -316,54 +312,9 @@ class SecondarySession @Inject constructor(
         prompter.state.map { it.script }.distinctUntilChanged().collect { s -> s?.let { library.remember(it) } }
     }
 
-    /** Turns recogniser output into positions. One tracker per script version. */
-    private suspend fun followVoice() {
-        prompter.state.map { it.script to it.index }.distinctUntilChanged { a, b -> a.first == b.first }.collectLatest { (_, index) ->
-            _voice.value = VoiceStatus()
-            if (index.isEmpty) return@collectLatest
-            val tracker = ScriptTracker(index)
-            var known: PromptCursor? = null
-            speech.hypotheses.collect { h ->
-                val now = prompter.state.value.cursor
-                // Someone else moved the text: continue listening from there.
-                if (now != known && !(now.source == CursorSource.VOICE && now.device == DeviceRole.SECONDARY) || known == null) tracker.moveTo(now.tokenIndex)
-                known = now
-                val update = withContext(Dispatchers.Default) { tracker.onSpeech(h.text, h.isFinal) }
-                _voice.value = VoiceStatus(update.status, update.confidence)
-                if (!update.moved || _control.value.mode != PromptMode.VOICE || prompter.state.value.cursor != now) return@collect
-                prompter.move(update.word, CursorSource.VOICE, update.confidence)?.let {
-                    known = it
-                    push(UpdateCursor(it))
-                }
-            }
-        }
+    /** Tells the primary whether it has to listen itself. */
+    private suspend fun reportListening(c: ControllerClient) {
+        combine(c.state.map { it is LinkState.Connected }.distinctUntilChanged(), follower.report, ::Pair).distinctUntilChanged()
+            .collect { (linked, report) -> if (linked) c.send(report) }
     }
-
-    private data class Listening(val language: String, val hints: Boolean, val modelReady: Boolean, val attempt: Int)
-    private val voiceAttempt = MutableStateFlow(0)
-
-    /** Listens only while the controller is visible, voice mode is running and there is a script. */
-    private suspend fun runMicrophone() {
-        val script = prompter.state.map { it.script }.distinctUntilChanged()
-        val wanted = combine(visible.combine(voiceAttempt, ::Pair), _control, script, settings.settings, models.states) { (seen, attempt), control, s, prefs, _ ->
-            if (!seen || control.mode != PromptMode.VOICE || !control.running || s == null || s.text.isBlank()) null
-            else s to Listening(s.language, prefs.scriptHints, models.directory(s.language) != null, attempt)
-        }.distinctUntilChanged()
-        wanted.collectLatest { w ->
-            if (w == null) { speech.stop(); return@collectLatest }
-            val (s, l) = w
-            val phrases = if (l.hints) withContext(Dispatchers.Default) { SpeechHints.phrases(ScriptIndex.build(s.text), l.language) } else emptyList()
-            speech.start(l.language, phrases)
-            // Another app may hold the microphone for a while.
-            speech.state.collectLatest { st ->
-                if (st is SpeechEngineState.Failed && st.reason == SpeechEngineState.Reason.MICROPHONE_UNAVAILABLE) {
-                    delay(8_000)
-                    speech.start(l.language, phrases)
-                }
-            }
-        }
-    }
-
-    /** Call after the microphone permission was granted. */
-    fun restartVoice() { voiceAttempt.update { it + 1 } }
 }

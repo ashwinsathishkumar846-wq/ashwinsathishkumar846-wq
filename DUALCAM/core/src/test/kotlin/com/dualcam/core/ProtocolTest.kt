@@ -202,4 +202,13 @@ class ProtocolTest {
         assertEquals(3, woken.size)
         assertArrayEquals(loud, woken.last())
     }
+
+    @Test fun `quiet speech from across the room is still decoded`() {
+        val gate = SilenceGate(hangoverBlocks = 3, preRollBlocks = 2)
+        val random = java.util.Random(1)
+        fun noise(level: Int, tone: Int) = ShortArray(1600) { (random.nextGaussian() * level + if (it / 20 % 2 == 0) tone else -tone).toInt().toShort() }
+        repeat(30) { gate.offer(noise(5, 0)) }
+        assertEquals("the room itself is silence", 0, gate.offer(noise(5, 0)).size)
+        assertTrue("speech at a level of 0.0015", gate.offer(noise(5, 50)).isNotEmpty())
+    }
 }

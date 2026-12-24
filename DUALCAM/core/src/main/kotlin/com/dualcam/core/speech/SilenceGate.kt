@@ -30,7 +30,7 @@ class SilenceGate(
         level = min(1f, sqrt(rms) * 1.8f)
         // Falls quickly to a new quiet level, rises slowly so that speech does not lift it.
         noise = if (rms < noise) noise * 0.7f + rms * 0.3f else min(0.03f, noise * 1.003f + 1e-6f)
-        val speech = rms > max(0.0035f, noise * 2.2f)
+        val speech = rms > max(FLOOR, noise * 2.2f)
         quiet = if (speech) 0 else quiet + 1
 
         val copy = block.copyOf(length)
@@ -45,6 +45,11 @@ class SilenceGate(
         held.addLast(copy)
         while (held.size > preRollBlocks) held.removeFirst()
         return emptyList()
+    }
+
+    private companion object {
+        /** Phones without automatic gain deliver speech from two metres away at a level of about 0.001. */
+        const val FLOOR = 0.0006f
     }
 
     private fun rms(b: ShortArray, n: Int): Float {

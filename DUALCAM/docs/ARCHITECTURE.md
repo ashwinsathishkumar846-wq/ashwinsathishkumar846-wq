@@ -38,7 +38,7 @@ rotating or leaving a screen changes nothing in the camera, the recording or the
 | --- | --- |
 | Camera, recording, camera settings | Primary. The secondary sends requests and shows what the primary reports back. |
 | Teleprompter mode, running, speed | Primary, changed by commands from either phone. |
-| Position while in voice mode | Secondary, which runs the microphone and the tracker. |
+| Position while in voice mode | The phone that listens: normally the secondary, otherwise the primary. |
 | Position while in automatic mode | Primary, which runs the clock. |
 | Position set by hand | Whoever touched the text last. |
 | Text size, opacity, place | Each phone for itself. |
@@ -95,6 +95,16 @@ itself is protected by DTLS-SRTP, whose fingerprints travel through the encrypte
 ## Voice following
 
 `microphone ► SilenceGate ► Vosk ► ScriptTracker ► PromptCursor`
+
+Both roles use the same `VoiceFollower`. The secondary listens while its controller screen is open. It
+tells the primary with `VOICE_LISTENING` whether it listens and whether it still understands the
+script. The primary listens itself when no secondary is connected, when the secondary has no voice model
+or microphone permission, or when the secondary has not matched anything for 8 seconds, for example
+because the speaker stands at the tripod. The primary records and listens at the same time. Both use the
+audio source `CAMCORDER`, so that Android can feed them from one input.
+
+A script is followed with the model of its exact language variant, or else with any installed model of
+the same language: English (US) text works with the English (India) model.
 
 Vosk runs offline. The script is given to it as a grammar, together with an "unknown" word, which
 makes recognition of the script far more reliable. This can be turned off in the settings.
