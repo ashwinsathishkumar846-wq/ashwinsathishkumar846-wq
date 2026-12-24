@@ -12,7 +12,7 @@ jobs:
     runs-on: windows-latest
     timeout-minutes: 40
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - name: Copy to a folder with a space and an accent in its name, without developer tools in PATH
         shell: powershell
         run: |
@@ -25,7 +25,11 @@ jobs:
           chcp 65001 >nul
           set "PATH=%SystemRoot%\System32;%SystemRoot%;%SystemRoot%\System32\WindowsPowerShell\v1.0"
           cd /d "%VF%"
-          call SETUP.bat /nopause
+          call SETUP.bat /nopause > "%RUNNER_TEMP%\setup.txt" 2>&1
+          set CODE=%ERRORLEVEL%
+          type "%RUNNER_TEMP%\setup.txt"
+          powershell -NoProfile -Command "$t = (Get-Content -Encoding utf8 (Join-Path $env:RUNNER_TEMP 'setup.txt') | Where-Object { $_.Trim() } | Select-Object -Last 45) -join '%%0A'; Write-Output ('::notice title=SETUP.bat::' + $t)"
+          exit /b %CODE%
       - name: Start, generate, stop, restart
         shell: cmd
         run: |
