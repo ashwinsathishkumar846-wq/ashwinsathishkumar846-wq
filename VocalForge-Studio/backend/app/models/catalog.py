@@ -1,0 +1,62 @@
+"""The models VocalForge can download. Every file has a pinned SHA-256, so a changed or damaged download is refused."""
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+
+_KOKORO = "https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0/"
+_SHERPA = "https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/"
+
+
+@dataclass(frozen=True)
+class Download:
+    url: str
+    sha256: str
+    size: int
+    archive_folder: str = ""  # set when the download is a .tar.bz2
+
+
+@dataclass(frozen=True)
+class ModelInfo:
+    id: str
+    name: str
+    version: str
+    publisher: str
+    homepage: str
+    summary: str
+    downloads: tuple[Download, ...]
+    files: dict[str, tuple[int, str]] = field(default_factory=dict)  # name: (size, SHA-256) after installation
+    recommended: bool = False
+
+    @property
+    def download_size(self) -> int:
+        return sum(d.size for d in self.downloads)
+
+    @property
+    def disk_size(self) -> int:
+        return sum(size for size, _ in self.files.values())
+
+
+MODELS = {m.id: m for m in (
+    ModelInfo("kokoro", "Kokoro-82M", "1.0 (ONNX, 32-bit)", "hexgrad; ONNX conversion by thewh1teagle", "https://github.com/hexgrad/kokoro", "The main narration model, for American and British English.", (
+        Download(_KOKORO + "kokoro-v1.0.onnx", "7d5df8ecf7d4b1878015a32686053fd0eebe2bc377234608764cc0ef3636a6c5", 325532387),
+        Download(_KOKORO + "voices-v1.0.bin", "bca610b8308e8d99f32e6fe4197e7ec01679264efed0cac9140fe9c29f1fbf7d", 28214398),
+    ), {
+        "kokoro-v1.0.onnx": (325532387, "7d5df8ecf7d4b1878015a32686053fd0eebe2bc377234608764cc0ef3636a6c5"),
+        "voices-v1.0.bin": (28214398, "bca610b8308e8d99f32e6fe4197e7ec01679264efed0cac9140fe9c29f1fbf7d"),
+    }, recommended=True),
+    ModelInfo("piper-vctk", "Piper VCTK", "medium (ONNX)", "Rhasspy Piper; package by k2-fsa", "https://github.com/rhasspy/piper", "Fast voices with documented accents, among them Australian men.", (
+        Download(_SHERPA + "vits-piper-en_GB-vctk-medium.tar.bz2", "abafd35bdab0a72a3c6b947228ae3cccdf3624db83313c77d1abb5cbc75e1f64", 80488085, "vits-piper-en_GB-vctk-medium"),
+    ), {
+        "MODEL_CARD": (326, "53ec6b1fd90d9125d5bebac55261efd27f7e8d6dc962f605a5b5f796df2ec7fb"),
+        "en_GB-vctk-medium.onnx": (76952891, "589b35f4acb05410179f0e46f34c2749634dde801b1e2883717782b100b6e9d5"),
+        "en_GB-vctk-medium.onnx.json": (6637, "7f85e6391ed0f7f46e4abd19345929a16be931a0c9945086f96692dce2087fa8"),
+    }),
+    ModelInfo("melo-en", "MeloTTS English", "v2 (ONNX)", "MyShell.ai; ONNX conversion by k2-fsa", "https://github.com/myshell-ai/MeloTTS", "Adds an Australian female voice.", (
+        Download(_SHERPA + "vits-melo-tts-en.tar.bz2", "adba56fceb700e58f024f947b61b1a90532a4bff57f334b9372a8855d194b057", 162757948, "vits-melo-tts-en"),
+    ), {
+        "LICENSE": (1053, "88a50e5a02bbc2a5c2f084dc19da751aa97b1690f5fda76cd8005c8634d1ca70"),
+        "lexicon.txt": (4814824, "d9180223df27dc6addafbcc2a4236388ebd170d22df89ac7008a24448d37906b"),
+        "model.onnx": (170604201, "5f72fbbc4105b008de8141049c0535b7a99a527ddb80fcbc0c0ac8a046997544"),
+        "tokens.txt": (1440, "96026b19956133d23b7048c0e75466d061f31dea4e848315689259876b531376"),
+    }),
+)}

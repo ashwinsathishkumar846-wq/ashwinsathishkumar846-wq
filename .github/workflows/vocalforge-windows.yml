@@ -1,0 +1,55 @@
+# Installs and tests VocalForge Studio on a real Windows computer, exactly as a user does: SETUP.bat, START, generate, STOP.
+name: VocalForge on Windows
+on:
+  push:
+    branches: ["claude/blissful-davinci-ihn27j"]
+    paths: ["VocalForge-Studio/**", ".github/workflows/vocalforge-windows.yml"]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - name: Copy to a folder with a space and an accent in its name, without developer tools in PATH
+        shell: powershell
+        run: |
+          $to = 'C:\Vocal Forgé (test)'
+          Copy-Item -Recurse -LiteralPath VocalForge-Studio -Destination $to
+          Add-Content $env:GITHUB_ENV "VF=$to" -Encoding utf8
+      - name: SETUP.bat
+        shell: cmd
+        run: |
+          chcp 65001 >nul
+          set "PATH=%SystemRoot%\System32;%SystemRoot%;%SystemRoot%\System32\WindowsPowerShell\v1.0"
+          cd /d "%VF%"
+          call SETUP.bat /nopause
+      - name: Start, generate, stop, restart
+        shell: cmd
+        run: |
+          chcp 65001 >nul
+          set "PATH=%SystemRoot%\System32;%SystemRoot%;%SystemRoot%\System32\WindowsPowerShell\v1.0"
+          set "PYTHONIOENCODING=utf-8"
+          cd /d "%VF%"
+          ".venv\Scripts\python.exe" scripts\acceptance.py
+      - name: Automatic tests
+        shell: cmd
+        run: |
+          set "PYTHONIOENCODING=utf-8"
+          cd /d "%VF%"
+          .runtime\uv.exe pip install --python .venv\Scripts\python.exe -r backend\requirements-dev.txt
+          .venv\Scripts\python.exe -m pytest -q backend\tests -p no:cacheprovider > "%RUNNER_TEMP%\tests.txt" 2>&1
+          set CODE=%ERRORLEVEL%
+          type "%RUNNER_TEMP%\tests.txt"
+          powershell -NoProfile -Command "$t = Get-Content (Join-Path $env:RUNNER_TEMP 'tests.txt'); Write-Output ('::notice title=pytest::' + $t[-1]); $t | Select-String '^(FAILED|ERROR|E  )' | Select-Object -First 8 | ForEach-Object { Write-Output ('::warning title=pytest detail::' + $_.Line) }"
+          exit /b %CODE%
+      - name: Benchmark
+        shell: cmd
+        run: |
+          set "PYTHONIOENCODING=utf-8"
+          cd /d "%VF%"
+          .venv\Scripts\python.exe scripts\benchmark.py --quick > "%RUNNER_TEMP%\bench.txt" 2>&1
+          type "%RUNNER_TEMP%\bench.txt"
+          powershell -NoProfile -Command "Get-Content (Join-Path $env:RUNNER_TEMP 'bench.txt') | Where-Object { $_.Trim() } | ForEach-Object { Write-Output ('::notice title=benchmark::' + $_) }"

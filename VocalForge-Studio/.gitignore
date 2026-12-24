@@ -1,0 +1,13 @@
+# VocalForge data that must not be committed
+models/*
+!models/README.md
+output/*
+!output/README.md
+data/
+.venv/
+.runtime/
+__pycache__/
+.pytest_cache/
+frontend/node_modules/
+frontend/.next/
+*.log

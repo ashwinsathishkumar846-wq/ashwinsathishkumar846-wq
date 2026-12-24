@@ -1,0 +1,31 @@
+1:"$Sreact.fragment"
+2:"/_next/static/chunks/10873-kck6dw1.js"
+3:I[84808,["$2"],"AppState"]
+4:I[138,["$2"],"Shell"]
+5:I[39756,["$2"],"default"]
+6:I[37457,["$2"],"default"]
+7:"/_next/static/chunks/3id33w3essw0c.js"
+8:I[45910,["$2","$7"],"PageTitle"]
+9:I[22016,["$2","$7"],""]
+10:I[97367,["$2"],"OutletBoundary"]
+11:"$Sreact.suspense"
+14:"ViewportBoundary"
+15:I[97367,["$2"],"$14"]
+16:"MetadataBoundary"
+17:I[97367,["$2"],"$16"]
+18:I[27201,["$2"],"IconMark"]
+:HL["/_next/static/chunks/17x9q8ao3wo2z.css","style"]
+b:X
+e:X
+e:C
+f:[["children",{"s":"__PAGE__","h":160,"d":{"r":["$","$1","c",{"children":[[["$","$L8",null,{"title":"This page does not exist"}],["$","$L9",null,{"href":"/","className":"text-ember underline","children":"Go to the studio"}]],[["$","script","script-0",{"src":"/_next/static/chunks/3id33w3essw0c.js","async":true}]],["$","$L10",null,{"children":["$","$11",null,{"name":"Next.MetadataOutlet","children":"$@12"}]}]]}],"p":"$@13","v":null,"s":"$b"}}]]
+c:[["children",{"s":"/_not-found","h":96,"d":{"r":["$","$1","c",{"children":[null,["$","$L5",null,{"parallelRouterKey":"children","template":["$","$L6",null,{}]}]]}],"p":"$@d","v":"$e","s":"$b"},"c":"$Qf"}]]
+0:{"t":{"t":{"s":"","h":80,"d":{"r":["$","$1","c",{"children":[[["$","link","0",{"rel":"stylesheet","href":"/_next/static/chunks/17x9q8ao3wo2z.css","precedence":"next"}],["$","script","script-0",{"src":"/_next/static/chunks/10873-kck6dw1.js","async":true}]],["$","html",null,{"lang":"en","children":["$","body",null,{"children":["$","$L3",null,{"children":["$","$L4",null,{"children":["$","$L5",null,{"parallelRouterKey":"children","template":["$","$L6",null,{}],"notFound":[[["$","$L8",null,{"title":"This page does not exist"}],["$","$L9",null,{"href":"/","className":"text-ember underline","children":"Go to the studio"}]],[]]}]}]}]}]}]]}],"p":"$@a","v":null,"s":"$b"},"c":"$Qc"},"h":{"r":["$","$1","h",{"children":[["$","meta",null,{"name":"robots","content":"noindex"}],["$","$L15",null,{"children":[["$","meta","0",{"charSet":"utf-8"}],["$","meta","1",{"name":"viewport","content":"width=device-width, initial-scale=1"}]]}],["$","$L17",null,{"children":[["$","div",null,{"hidden":true,"children":["$","$11",null,{"name":"Next.Metadata","children":[["$","title","0",{"children":"VocalForge Studio"}],["$","meta","1",{"name":"description","content":"Local text to speech"}],["$","link","2",{"rel":"icon","href":"/icon.svg?icon.36skdkb7lnj0j.svg","sizes":"any","type":"image/svg+xml"}],["$","$L18","3",{}]]}]}],null]}],null]}],"p":"$@19","v":null,"s":"$b"}},"u":"$@1a","b":"MIP7O55M1BqIK1QegDZ5J"}
+12:null
+b:300
+1a:true
+b:C
+d:"$undefined"
+a:"$undefined"
+19:"$undefined"
+13:"$undefined"
