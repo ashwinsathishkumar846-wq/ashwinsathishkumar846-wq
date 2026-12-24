@@ -49,10 +49,12 @@ Both roles ran in one app on one device.
 | Test | Result |
 | --- | --- |
 | livePictureReachesTheSecondary | Passed on a build before the last recording fixes: 640 x 360 at 2 fps, after two failed attempts |
-| recordOnPrimaryControlledBySecondary | Passed on the final build, without sound: script and position on both sides, remote start, zoom and stop, playable file in Movies/DUALCAM. The emulator's encoder failed while stopping, and the file was saved by the recovery written for this case. A stop without that failure was not seen |
+| recordOnPrimaryControlledBySecondary | Passed on 1.0.0, without sound: script and position on both sides, remote start, zoom and stop, playable file in Movies/DUALCAM. The emulator's encoder failed while stopping, and the file was saved by the recovery written for this case. A stop without that failure was not seen |
 | pairsAgainAfterDisconnecting | Failed as a whole. A second pairing with a new QR key worked. The typed code timed out while the camera was running |
 | TypedCodeTest | Passed: the typed code pairs on Android without the camera running. It took 15.6 s on this emulator |
 | recordingSurvivesLosingTheController | Failed as a whole. The recording continued in every run after the screen was left and the controller was gone. Pairing again during the recording worked in one run and was too slow in others. The controller reconnected by itself after unplanned interruptions |
+| VoiceOnPhoneTest, textFollowsOnTheController | Passed on 1.0.1: English (US) script, only the English (India) model installed, real recogniser inside the app, a 16 kHz recording in place of the microphone. The text went through words 1, 3, 4, 5 and so on to 18 of 21 |
+| VoiceOnPhoneTest, textFollowsWhileRecording | No result: the emulator stopped responding in every attempt when camera, encoder and recogniser ran together. Listening on the primary while it records is therefore only covered by VoiceFollowerTest, not with a real camera and microphone |
 | ScriptFlowTest | Passed on an earlier build: create, preview, save, rename, delete |
 
 Not confirmed on the emulator: sound in the saved video. The files contain no sound track, because the
@@ -75,6 +77,7 @@ busy phones.
 | 6 | 1080p at 24, 30 and 60 fps | Not executed |
 | 7 | 4K on phones that offer it | Not executed |
 | 8 | Voice following with a person speaking, in each language used | Not executed |
+| 8b | Sound in the video while the primary phone also listens | Not executed |
 | 9 | Script and position the same on both phones | Not executed |
 | 10 | Manual correction while voice following runs | Not executed |
 | 11 | Wi-Fi lost and restored | Not executed |
@@ -87,7 +90,7 @@ different makers' phones, hardware H.264 while recording, Bluetooth headsets.
 
 ### Suggested order
 
-1. Install on both phones. Download the voice model on the secondary.
+1. Install on both phones. Download the voice model on both.
 2. Pair on the same Wi-Fi. Check picture, zoom, focus, exposure, light, camera switch.
 3. Paste a script. Check that both phones show it, drag it on each phone.
 4. Record two minutes from the secondary while speaking. Skip a sentence, repeat one, pause.
