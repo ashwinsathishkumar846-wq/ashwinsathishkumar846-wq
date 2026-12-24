@@ -50,7 +50,7 @@ Accent and voice type come from the documentation of the models and of the VCTK 
 
 **Kokoro sounds best** and is the right choice for narration: start with Heart, Bella, Michael or Fenrir (American) and Emma or George (British). Piper is several times faster and has more accents, but sounds plainer. MeloTTS is there for the Australian female voice and can stumble over a word, so listen to the result.
 
-How clearly the voices speak was checked with a speech recogniser and a 158-word script. It misheard about 1 % of the words for Kokoro's Heart, 3 % for Matilda, 4 to 11 % for Angus and 8 to 18 % for Lachlan. Part of the difference is the recogniser's trouble with accents, but for an Australian man choose Angus first.
+How clearly the voices speak was checked with a speech recogniser and a 158-word script. It misheard about 1 % of the words for Kokoro's Heart, 3 % for Matilda, 4 to 11 % for Angus and 12 to 13 % for Lachlan. Part of the difference is the recogniser's trouble with accents, but for an Australian man choose Angus first.
 
 No engine here has a pitch or emotion control, so the app offers none. Piper and MeloTTS have a *Variation* control.
 
