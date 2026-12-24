@@ -1,7 +1,9 @@
 @echo off
 setlocal EnableExtensions DisableDelayedExpansion
 title VocalForge Studio - Setup
-cd /d "%~dp0"
+rem "shift" below also moves %0, so the folder is remembered first.
+set "HERE=%~dp0"
+cd /d "%HERE%"
 echo.
 echo  VocalForge Studio - Setup
 echo  Installs or repairs VocalForge in this folder. This takes a few minutes.
@@ -17,12 +19,12 @@ if /i "%~1"=="/nopause" set "WAIT="
 shift
 goto next
 :run
-if not exist "%~dp0scripts\setup.ps1" (
+if not exist "%HERE%scripts\setup.ps1" (
   echo  scripts\setup.ps1 is missing. Extract the whole ZIP file to a normal folder first.
   set "CODE=1"
   goto end
 )
-powershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -File "%~dp0scripts\setup.ps1"%ARGS%
+powershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -File "%HERE%scripts\setup.ps1"%ARGS%
 set "CODE=%ERRORLEVEL%"
 echo.
 if "%CODE%"=="0" (echo  Setup is complete. Start the app with START_VOCALFORGE.bat) else (echo  Setup did not finish. See the message above. You can run SETUP.bat again at any time.)
