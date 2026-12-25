@@ -40,7 +40,7 @@ WORDS = {
     "time": "டைம்", "file": "ஃபைல்", "digital": "டிஜிட்டல்", "system": "சிஸ்டம்", "service": "சர்வீஸ்", "good": "குட்", "morning": "மார்னிங்", "welcome": "வெல்கம்", "please": "ப்ளீஸ்", "sorry": "சாரி", "very": "வெரி", "audio": "ஆடியோ", "voice": "வாய்ஸ்", "studio": "ஸ்டூடியோ", "script": "ஸ்கிரிப்ட்",
     "hospital": "ஹாஸ்பிடல்", "doctor": "டாக்டர்", "office": "ஆபீஸ்", "college": "காலேஜ்", "school": "ஸ்கூல்", "class": "கிளாஸ்", "bus": "பஸ்", "train": "ட்ரெயின்", "car": "கார்", "bank": "பேங்க்", "police": "போலீஸ்", "india": "இந்தியா", "tamil": "தமிழ்", "chennai": "சென்னை",
     "ok": "ஓகே", "okay": "ஓகே", "hello": "ஹலோ", "hi": "ஹாய்", "thank": "தேங்க்", "thanks": "தேங்க்ஸ்", "you": "யூ", "the": "தி", "a": "எ", "and": "அண்ட்", "of": "ஆஃப்", "to": "டு", "i": "ஐ", "sir": "சார்", "madam": "மேடம்", "subscribe": "சப்ஸ்கிரைப்", "channel": "சேனல்", "like": "லைக்", "share": "ஷேர்",
-    "mr": "மிஸ்டர்", "mrs": "மிஸ்ஸஸ்", "dr": "டாக்டர்", "vs": "வெர்சஸ்", "theater": "தியேட்டர்", "theatre": "தியேட்டர்", "bike": "பைக்", "late": "லேட்", "sunday": "சண்டே", "life": "லைஃப்", "friend": "ஃப்ரெண்ட்", "friends": "ஃப்ரெண்ட்ஸ்", "work": "வொர்க்", "ticket": "டிக்கெட்", "enjoy": "என்ஜாய்", "try": "ட்ரை", "busy": "பிஸி", "mass": "மாஸ்", "glass": "க்ளாஸ்", "simple": "சிம்பிள்", "save": "சேவ்", "use": "யூஸ்", "full": "ஃபுல்", "plan": "ப்ளான்", "beach": "பீச்", "mins": "மினிட்ஸ்", "min": "மினிட்", "minutes": "மினிட்ஸ்", "hr": "ஹவர்", "hrs": "ஹவர்ஸ்", "sec": "செகண்ட்", "rs": "ரூ", "chance": "சான்ஸ்", "problem": "ப்ராப்ளம்", "traffic": "ட்ராஃபிக்", "mind": "மைண்ட்", "team": "டீம்", "tension": "டென்ஷன்", "happy": "ஹேப்பி",
+    "mr": "மிஸ்டர்", "mrs": "மிஸ்ஸஸ்", "dr": "டாக்டர்", "vs": "வெர்சஸ்", "theater": "தியேட்டர்", "theatre": "தியேட்டர்", "bike": "பைக்", "late": "லேட்", "sunday": "சண்டே", "life": "லைஃப்", "friend": "ஃப்ரெண்ட்", "friends": "ஃப்ரெண்ட்ஸ்", "work": "வொர்க்", "ticket": "டிக்கெட்", "enjoy": "என்ஜாய்", "try": "ட்ரை", "busy": "பிஸி", "mass": "மாஸ்", "trailer": "ட்ரெய்லர்", "scene": "சீன்", "message": "மெசேஜ்", "social": "சோஷியல்", "dialogue": "டயலாக்", "dialog": "டயலாக்", "action": "ஆக்ஷன்", "climax": "க்ளைமாக்ஸ்", "story": "ஸ்டோரி", "hero": "ஹீரோ", "heroine": "ஹீரோயின்", "sure": "ஷ்யூர்", "sad": "சேட்", "song": "சாங்", "photo": "ஃபோட்டோ", "news": "நியூஸ்", "road": "ரோடு", "shop": "ஷாப்", "money": "மணி", "glass": "க்ளாஸ்", "simple": "சிம்பிள்", "save": "சேவ்", "use": "யூஸ்", "full": "ஃபுல்", "plan": "ப்ளான்", "beach": "பீச்", "mins": "மினிட்ஸ்", "min": "மினிட்", "minutes": "மினிட்ஸ்", "hr": "ஹவர்", "hrs": "ஹவர்ஸ்", "sec": "செகண்ட்", "rs": "ரூ", "chance": "சான்ஸ்", "problem": "ப்ராப்ளம்", "traffic": "ட்ராஃபிக்", "mind": "மைண்ட்", "team": "டீம்", "tension": "டென்ஷன்", "happy": "ஹேப்பி",
 }
 
 
@@ -120,7 +120,7 @@ def _spell(ipa: str, word: str) -> str:
     for i, s in enumerate(sounds):
         after = sounds[i + 1] if i + 1 < len(sounds) else ""
         if s == "əl":
-            out, open_ = out + ("" if open_ else "அ") + "ல", True
+            out, open_ = out + ("" if open_ else "ய" if out else "அ") + "ல", True
         elif s in _VOWELS:
             first, sign = _VOWELS[s]
             if open_:
@@ -150,6 +150,8 @@ def _spell(ipa: str, word: str) -> str:
 def english_word(word: str) -> str:
     if word.lower() in WORDS:
         return WORDS[word.lower()]
+    if word[-1:] == "s" and len(word) > 4 and word[:-1].lower() in WORDS:
+        return WORDS[word[:-1].lower()] + "ஸ்"
     if len(word) == 1 or (word.isupper() and (len(word) <= 3 or not re.search("[AEIOU]", word))):
         return " ".join(LETTERS[c] for c in word.upper() if c in LETTERS)
     from ..engines.espeak import phonemize
@@ -171,6 +173,7 @@ def _attach(word: str, typed: str) -> str:
 
 
 def _number_endings(text: str) -> str:
+    text = re.sub(r"\b(\d{1,3})[kK]\b", r"\g<1>000", text)  # 10k views
     text = re.sub(r"(?<=\d)(?:st|nd|rd|th)\b", "-வது", text)
     return re.sub(r"(?<=\d)[ -]?(ku|kku|ukku|la)(?![A-Za-z])", lambda m: "-ல்" if m[1] == "la" else "-க்கு", text)
 
@@ -198,7 +201,7 @@ def from_latin(text: str) -> str:
                 return joined[0][1]
         return _attach(first, m[2].lower())
     text = re.sub(rf"({LATIN})(?:[ -](ku|kku|ukku|kum|la|le|nu|oda|ode|um|ah|aa|eh|ae|na(?=\s*[,.?!]|\s+(?:oru|naan|nee))|(?<=\benna )na|(?<=\billa )na|(?<=\bapdi )na)(?![A-Za-z]))?", pair, text)
-    return re.sub(rf"(?<![{TAMIL}])நல்ல(?= (?:இரு|பண்|தெரி|சொல்|தூங்|சாப்|பாடு|பேசு|படி|பாரு|பாத்|பாக்|வரு|விளை|கேளு|போகு|போச்))", "நல்லா", text)  # typed alike: a good film, sleep well
+    return re.sub(rf"(?<![{TAMIL}])நல்ல(?= (?:இரு|பண்|தெரி|சொல்|தூங்|சாப்|பாடு|பேசு|படி|பாரு|பாத்|பாக்|வரு|விளை|தான்|தா |இல்ல|கேளு|போகு|போச்))", "நல்லா", text)  # typed alike: a good film, sleep well
 
 
 # Spoken Tamil. Numbers and everyday words that are said differently from how they are written.

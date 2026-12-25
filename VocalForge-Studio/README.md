@@ -69,6 +69,7 @@ How clearly the voices speak was checked with a speech recogniser and a 158-word
 | Reading | Exactly as written, with formal numbers: இருபத்து ஐந்து | As people talk: இருவத்தி அஞ்சு. Written endings become spoken ones: வருகிறார்கள் → வர்றாங்க |
 
 - **Tunglish** is turned into Tamil letters by meaning, whatever the spelling (*iruku, irukku, irukkuu*). English words stay English. Choose *Show in Tamil letters* to see and correct the result before you generate.
+- It is not perfect. In 30 hastily typed comments from the internet (274 words), about one word in ten came out wrong, typing errors included. Ordinary, carefully typed sentences do better, but look at the Tamil letters before you publish.
 - Some spellings have two meanings: *malai* can be மலை, மாலை or மழை. VocalForge then takes the usual word. Type மாலை in Tamil letters, or *maalai* and *mazhai*, to be exact.
 - Both styles use the same two speakers, who were recorded reading written Tamil. The modern style changes the words and numbers, not the temperament: expect a clear narrator, not an excited YouTuber.
 - The model never learned question or exclamation marks, so questions sound like statements.
@@ -80,7 +81,7 @@ No engine here has a pitch or emotion control, so the app offers none. Piper and
 
 ## Speed
 
-`benchmarks/benchmark_report.md` in this download was measured on the computer used for development, **not on your laptop**. To measure yours, plug in the charger, close other programs and run `BENCHMARK.bat`. It replaces the report. The same from a terminal:
+`benchmarks/benchmark_report.md` in this download was measured on the computer used for development, **not on your laptop**. `benchmark_tamil.md` has the same for Tamil. To measure yours, plug in the charger, close other programs and run `BENCHMARK.bat`. It replaces the report. The same from a terminal:
 
 ```
 .venv\Scripts\python.exe scripts\benchmark.py
