@@ -78,7 +78,14 @@ How clearly the voices speak was checked with a speech recogniser and a 158-word
 - Both styles use the same speakers. The modern style changes the words and numbers. There is no switch for emotions such as happy or excited.
 - English words get Tamil sounds.
 
-A speech recogniser that listened to a test text misheard 4 % of the letters for Meena and 10 % for Kathir in the Thooya style. For the Tunglish text it was 12 % and 14 %; that text is full of slang and English words, which the recogniser also finds harder. For Tamil, Meena is the clearer voice.
+A speech recogniser listened to the same test texts and misheard this share of the letters:
+
+| Text | Nila | Arun | Meena | Kathir |
+|---|---|---|---|---|
+| Written Tamil (Thooya) | 1.0 % | 1.0 % | 3.5 % | 9.8 % |
+| Tunglish (Modern) | 9.5 % | 7.4 % | 11.7 % | 14.2 % |
+
+The Tunglish text is full of slang and English words, which the recogniser also finds harder. This measures clarity, not beauty: listen to the samples on the Voices page and choose what you like.
 
 No engine here has a pitch or emotion control, so the app offers none. Piper and MeloTTS have a *Variation* control.
 
@@ -103,6 +110,7 @@ The Models page downloads, checks, repairs and deletes models. Every download ha
 | [Kokoro-82M](https://github.com/hexgrad/kokoro) | Apache 2.0 | Yes |
 | [Piper](https://github.com/rhasspy/piper) voice from the [VCTK corpus](https://doi.org/10.7488/ds/2645) | CC BY 4.0 | Yes, if you credit "CSTR VCTK Corpus, University of Edinburgh" |
 | [MeloTTS English](https://github.com/myshell-ai/MeloTTS) | MIT | Yes |
+| [Kokoro-82M-Tamil](https://huggingface.co/ragunath-ravi/Kokoro-82M-Tamil) by ragunath-ravi, trained on [Rasa](https://huggingface.co/datasets/ai4bharat/Rasa) by AI4Bharat, IIT Madras (CC BY 4.0) (included) | Apache 2.0 | Yes |
 | [Indic-TTS Tamil](https://github.com/AI4Bharat/Indic-TTS) by AI4Bharat, IIT Madras (included) | MIT | Yes |
 | [IndicXlit](https://github.com/AI4Bharat/IndicXlit) by AI4Bharat (Tunglish and Tamil word frequencies, included) | MIT | Yes |
 | [SymSpell](https://github.com/wolfgarbe/SymSpell) English word frequencies (included) | MIT | Yes |
@@ -127,7 +135,7 @@ The app listens only on 127.0.0.1, so other devices cannot reach it, and it refu
 | The app does not start | Read the message in the window. The full log is `data\server.log`. Running `SETUP.bat` again repairs most problems. |
 | You moved the folder | Run `SETUP.bat` once more. |
 | "FFmpeg was not found" | A virus scanner may have removed it. Run `SETUP.bat` again. WAV works without FFmpeg. |
-| A model is marked as damaged | Choose *Repair* on the Models page. For the Tamil model, extract the ZIP file over the folder again. |
+| A model is marked as damaged | Choose *Repair* on the Models page. For the Tamil models, extract the ZIP file over the folder again. |
 | Generation is slow | Plug in the charger, set the Windows power mode to *Best performance*, and use *Find the fastest setting*. |
 | A word is pronounced wrongly | Spell it as it sounds, for example "Shivawn" for "Siobhan". For Tamil voices, write the word in Tamil letters. |
 
@@ -140,7 +148,7 @@ The app listens only on 127.0.0.1, so other devices cannot reach it, and it refu
 ## For developers
 
 ```
-backend/app/engines     Kokoro, Piper, MeloTTS and Indic-TTS, and the ONNX Runtime / OpenVINO layer
+backend/app/engines     Kokoro, Piper, MeloTTS, Kokoro Tamil and Indic-TTS, and the ONNX Runtime / OpenVINO layer
 backend/app/text        numbers, abbreviations, sentence splitting, Tamil and Tunglish
 backend/app/audio       joining, loudness, FFmpeg
 backend/app/services    jobs, model downloads, engine loading, speed test

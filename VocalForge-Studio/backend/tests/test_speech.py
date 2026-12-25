@@ -63,7 +63,9 @@ def test_real_cancel_interrupts_a_running_sentence(client):
 
 
 def test_speed_changes_the_length(client):
-    slow, fast = (speak(client, "piper-vctk:p335", "The speed of this sentence should change its length a lot.", speed=s)["result"]["audio_seconds"] for s in (0.7, 1.4))
+    # Piper varies its rhythm at random. A longer text without added variation keeps chance out of the result.
+    text = "The speed of these sentences should change their length a lot. " * 4
+    slow, fast = (speak(client, "piper-vctk:p335", text, speed=s, variation=0)["result"]["audio_seconds"] for s in (0.7, 1.4))
     assert 1.6 < slow / fast < 2.4
 
 
