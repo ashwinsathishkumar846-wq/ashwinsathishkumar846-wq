@@ -3,4 +3,5 @@
 frontend/out/** -diff linguist-generated
 *.onnx binary
 models/indic-tamil/*.txt text eol=lf
+models/kokoro-tamil/*.txt text eol=lf
 models/indic-tamil/*.json text eol=lf
