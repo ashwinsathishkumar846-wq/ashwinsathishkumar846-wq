@@ -35,6 +35,7 @@ class Voice:
     note: str = ""
     style: str = ""  # Tamil only: "traditional" (written, Thooya) or "modern" (as people talk)
     hello: str = ""  # what the voice says when it is tried without a text
+    marks: bool = False  # Tamil only: the model also learned ! and ?, not just the comma and the full stop
 
     @property
     def language(self) -> str:

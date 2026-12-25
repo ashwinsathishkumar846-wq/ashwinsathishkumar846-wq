@@ -1,6 +1,7 @@
 """Kokoro-82M, the main narration engine. Pronunciation comes from Misaki, the phonemizer its authors made for it."""
 from __future__ import annotations
 
+import json
 import re
 import sys
 import threading
@@ -94,9 +95,12 @@ class KokoroEngine(Engine):
                                      "Whispered, close to the microphone" if name == "nicole" else ""))
         return out
 
+    @staticmethod
+    def read_vocab() -> dict[str, int]:
+        return json.loads((APP_ROOT / "backend" / "app" / "engines" / "kokoro_vocab.json").read_text(encoding="utf-8"))
+
     def load(self, backend: str, threads: int) -> None:
-        import json
-        self._vocab = json.loads((APP_ROOT / "backend" / "app" / "engines" / "kokoro_vocab.json").read_text(encoding="utf-8"))
+        self._vocab = self.read_vocab()
         self.model = Model(self.model_dir / "kokoro-v1.0.onnx", backend, threads)
         with np.load(self.model_dir / "voices-v1.0.bin") as z:
             wanted = {v.native_id for v in self.voices()}
@@ -108,8 +112,11 @@ class KokoroEngine(Engine):
         super().unload()
         self._styles = {}
 
+    def _ids(self, text: str, voice: Voice) -> list[int]:
+        return [self._vocab[c] for c in phonemes(text, voice.locale == "en-GB") if c in self._vocab]
+
     def synthesize(self, text, voice, speed=1.0, variation=0.5):
-        ids = [self._vocab[c] for c in phonemes(text, voice.locale == "en-GB") if c in self._vocab]
+        ids = self._ids(text, voice)
         if not ids:
             return np.zeros(0, np.float32)
         return np.concatenate([self._speak(part, voice, speed) for part in self._split(ids)])

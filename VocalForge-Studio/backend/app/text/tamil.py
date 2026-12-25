@@ -258,8 +258,8 @@ def is_tamil(c: str) -> bool:
     return "\u0b80" <= c <= "\u0bff"
 
 
-def to_words(text: str, style: str = "traditional") -> str:
-    """Leaves only Tamil letters, spaces, commas and full stops. Style "modern" gives the spoken form of numbers and of written endings."""
+def to_words(text: str, style: str = "traditional", marks: bool = False) -> str:
+    """Leaves only Tamil letters, spaces, commas and full stops, and with `marks` also ! and ?. Style "modern" gives the spoken form of numbers and of written endings."""
     text = text.translate({0x0BE6 + i: str(i) for i in range(10)}).replace("ஶ", "ஷ").replace("ௐ", "ஓம்").replace("ஂ", "ம்").replace("௹", "₹")
     text = _number_endings(text)
     for pattern, long in ABBREVIATIONS:
@@ -332,10 +332,10 @@ def to_words(text: str, style: str = "traditional") -> str:
     text = re.sub(rf"(?<=[{TAMIL}])[-–](?=[{TAMIL}])", " ", text)
     for a, b in (("&", " மற்றும் "), ("+", " பிளஸ் "), ("=", " சமம் "), ("@", " அட் "), ("%", " சதவீதம் "), ("#", " ")):
         text = text.replace(a, b)
-    text = re.sub(r"[!?…।]", ".", text)  # the Tamil model learned only the comma and the full stop
+    text = re.sub(r"[…।]" if marks else r"[!?…।]", ".", text)
     text = re.sub(r"[;:—()\[\]]", ", ", text)
-    text = re.sub(rf"[^{TAMIL},.\s]", " ", text)
-    text = re.sub(r"\s+([,.])", r"\1", text)
-    text = re.sub(r"[,.]*\.[,.]*|,+", lambda m: "." if "." in m[0] else ",", text)
+    text = re.sub(rf"[^{TAMIL},.!?\s]", " ", text)
+    text = re.sub(r"\s+([,.!?])", r"\1", text)
+    text = re.sub(r"[,.!?]+", lambda m: next(c for c in "?!.," if c in m[0]), text)  # one sign is enough
     text = re.sub(r"\s{2,}", " ", text).strip(" ,")
     return spoken(text) if style == "modern" else text

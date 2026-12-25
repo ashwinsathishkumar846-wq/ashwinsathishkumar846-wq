@@ -89,6 +89,7 @@ class Model:
             config = {"PERFORMANCE_HINT": "LATENCY", "INFERENCE_PRECISION_HINT": "f32"}
             if backend == "openvino-cpu":
                 config["INFERENCE_NUM_THREADS"] = threads
+                config["DYNAMIC_QUANTIZATION_GROUP_SIZE"] = 0  # no 8-bit calculations: they change the rhythm of the speech
             self._session = core.compile_model(core.read_model(str(path)), "CPU" if backend == "openvino-cpu" else "GPU", config)
             self._names = {n for i in self._session.inputs for n in i.get_names()}
         else:

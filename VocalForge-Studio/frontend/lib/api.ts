@@ -1,6 +1,6 @@
 export type Licence = { name: string; url: string; commercial: string; note: string };
 export type Voice = {
-  id: string; name: string; engine: string; engine_name: string; accent: string; locale: string; style: string; gender: string; source: string; quality: string; note: string;
+  id: string; name: string; engine: string; engine_name: string; accent: string; locale: string; style: string; marks: boolean; gender: string; source: string; quality: string; note: string;
   licence: Licence; installed: boolean; favourite: boolean; sample: boolean;
 };
 export type Engine = {

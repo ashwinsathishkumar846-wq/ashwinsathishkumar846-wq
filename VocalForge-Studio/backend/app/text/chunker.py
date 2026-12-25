@@ -52,7 +52,7 @@ def split_long(sentence: str, limit: int, level: int = 0) -> list[str]:
     return out
 
 
-def chunk_script(script: str, max_chars: int, min_chars: int = 24, pauses: Pauses = Pauses(), british: bool = False, language: str = "en", style: str = "") -> list[Chunk]:
+def chunk_script(script: str, max_chars: int, min_chars: int = 24, pauses: Pauses = Pauses(), british: bool = False, language: str = "en", style: str = "", marks: bool = False) -> list[Chunk]:
     """
     One chunk per sentence. This costs nothing in speed, because these models take time in proportion to
     the length, and it keeps the melody of each sentence and question intact. Very short sentences are
@@ -71,7 +71,7 @@ def chunk_script(script: str, max_chars: int, min_chars: int = 24, pauses: Pause
             text = " ".join(x + "." if complete(i) and not re.search(r"""[.!?…,;:—-]["')]*$""", x) else x for i, x in enumerate(lines))
             position = end
             group: list[str] = []
-            for s in sentences(tamil.to_words(text, style) if language == "ta" else to_words(text, british)):
+            for s in sentences(tamil.to_words(text, style, marks) if language == "ta" else to_words(text, british)):
                 if group and (len(s) < min_chars or len(group[-1]) < min_chars) and len(group[-1]) + 1 + len(s) <= max_chars:
                     group[-1] += " " + s
                 else:

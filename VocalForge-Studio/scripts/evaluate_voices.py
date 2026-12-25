@@ -76,7 +76,7 @@ def main():
         engine.load("cpu", 2)
         for v in voices:
             t, heard, seconds, tamil = time.time(), [], 0.0, v.language == "ta"
-            chunks = chunk_script(TAMIL_SCRIPTS[v.style] if tamil else SCRIPT, engine.max_chars, british=v.british_spelling, language=v.language, style=v.style)
+            chunks = chunk_script(TAMIL_SCRIPTS[v.style] if tamil else SCRIPT, engine.max_chars, british=v.british_spelling, language=v.language, style=v.style, marks=v.marks)
             for c in chunks:
                 audio = trim_silence(engine.synthesize(c.text, v), engine.sample_rate)
                 seconds += len(audio) / engine.sample_rate

@@ -60,6 +60,11 @@ MODELS = {m.id: m for m in (
         "model.onnx": (170604201, "5f72fbbc4105b008de8141049c0535b7a99a527ddb80fcbc0c0ac8a046997544"),
         "tokens.txt": (1440, "96026b19956133d23b7048c0e75466d061f31dea4e848315689259876b531376"),
     }),
+    ModelInfo("kokoro-tamil", "Kokoro Tamil", "82M (ONNX)", "ragunath-ravi, from Kokoro-82M by hexgrad; ONNX conversion for VocalForge", "https://huggingface.co/ragunath-ravi/Kokoro-82M-Tamil", "The most natural Tamil here: a female and a male speaker, in modern and traditional style. Reads Tamil script and Tunglish.", (), {
+        "LICENSE.txt": (11980, "c727ebf277747182236e3330644a7763732bcf0530ec9d80d45a73f16e821026"),
+        "kokoro-tamil.onnx": (100149887, "edba8b9e142b31cb94d6b7e0ede58886450a940fe0779436ea1d1662b3cb9aa9"),
+        "voices.npz": (1044986, "3b39a2ef1fe7785e37d39b63889729f44ddf1e18ecbea0a8d5cd844ed6df264d"),
+    }, bundled=True),
     ModelInfo("indic-tamil", "Indic-TTS Tamil", "v1 (ONNX)", "AI4Bharat, IIT Madras; ONNX conversion for VocalForge", "https://github.com/AI4Bharat/Indic-TTS", "Tamil from India: a female and a male speaker, in traditional and modern style. Reads Tamil script and Tunglish.", (), {
         "LICENSE.txt": (1506, "56934edf1e324ccc9b9a2554404090ff147dc1858f59d2325ee0d7e765b85547"),
         "tamil.json": (892, "84dc68132776dc77ce214a9ebd2f3a4c9255f3e2bb3e373b1177799eac31ae1c"),

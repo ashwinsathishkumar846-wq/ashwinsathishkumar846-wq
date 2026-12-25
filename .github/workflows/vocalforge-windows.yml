@@ -75,3 +75,14 @@ jobs:
           type "%RUNNER_TEMP%\setup.txt"
           powershell -NoProfile -Command "$t = (Get-Content -Encoding utf8 (Join-Path $env:RUNNER_TEMP 'setup.txt') | Where-Object { $_.Trim() } | Select-Object -Last 22) -join '%%0A'; Write-Output ('::notice title=SETUP.bat openvino::' + $t)"
           exit /b %CODE%
+      - name: Tamil sounds the same with OpenVINO
+        shell: cmd
+        run: |
+          set "PYTHONIOENCODING=utf-8"
+          cd VocalForge-Studio
+          .runtime\uv.exe pip install --python .venv\Scripts\python.exe -r backend\requirements-dev.txt
+          .venv\Scripts\python.exe -m pytest -q backend\tests\test_tamil.py -k openvino -rs -p no:cacheprovider > "%RUNNER_TEMP%\ov.txt" 2>&1
+          set CODE=%ERRORLEVEL%
+          type "%RUNNER_TEMP%\ov.txt"
+          powershell -NoProfile -Command "$t = Get-Content (Join-Path $env:RUNNER_TEMP 'ov.txt'); Write-Output ('::notice title=openvino pytest::' + $t[-1])"
+          exit /b %CODE%

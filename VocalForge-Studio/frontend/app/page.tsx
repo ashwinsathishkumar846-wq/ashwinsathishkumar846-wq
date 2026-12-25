@@ -45,7 +45,7 @@ export default function StudioPage() {
 
   const letters = script.match(/\p{L}/gu)?.length ?? 0, tamil = script.match(/[\u0b85-\u0bb9]/g)?.length ?? 0;
   const mismatch = letters > 8 && voice && !speaksTamil && tamil > 0.4 * letters, tunglish = /[a-z]{2}/i.test(script);
-  const tamilVoices = voices.filter((v) => v.locale.startsWith("ta"));
+  const tamilVoices = voices.filter((v) => v.marks);
 
   const toTamil = async () => {
     setConverting(true); setError("");
@@ -109,7 +109,7 @@ export default function StudioPage() {
           {engine?.capabilities.variation && <Slider label="Variation" min={0} max={1} step={0.05} value={options.variation} show={options.variation < 0.35 ? "even" : options.variation > 0.65 ? "lively" : "normal"} onChange={(variation) => set({ variation })} />}
           <Slider label="Pause between sentences" min={0} max={1500} step={50} value={options.sentence_pause_ms} show={pause(options.sentence_pause_ms)} onChange={(v) => set({ sentence_pause_ms: v })} />
           <Slider label="Pause between paragraphs" min={0} max={3000} step={100} value={options.paragraph_pause_ms} show={pause(options.paragraph_pause_ms)} onChange={(v) => set({ paragraph_pause_ms: v })} />
-          <p className="text-xs text-soft">{engine?.name ?? "This engine"} has no pitch or emotion control. {speaksTamil ? "Commas and full stops shape the delivery; questions sound like statements." : "Punctuation shapes the delivery."}</p>
+          <p className="text-xs text-soft">{engine?.name ?? "This engine"} has no pitch or emotion control. {speaksTamil && !voice?.marks ? "Commas and full stops shape the delivery; questions sound like statements. Nila and Arun sound livelier." : speaksTamil ? "Commas and full stops shape the delivery, and a question mark raises the end of the sentence." : "Punctuation shapes the delivery."}</p>
         </section>
         <section className="space-y-3">
           <h2 className="font-medium">Output</h2>

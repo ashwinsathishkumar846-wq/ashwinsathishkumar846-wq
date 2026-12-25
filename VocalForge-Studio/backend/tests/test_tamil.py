@@ -7,7 +7,8 @@ from app.services.model_manager import ModelManager
 from app.text.chunker import chunk_script
 from app.text.tamil import cardinal, english_word, to_words
 
-FEMALE, MALE = "indic-tamil:female", "indic-tamil:male"
+TAMIL = ("kokoro-tamil", "indic-tamil")
+VOICES = [f"{engine}:{voice}" for engine in TAMIL for voice in ("female", "male", "female-modern", "male-modern")]
 SCRIPT = "வணக்கம்! இன்று வானிலை மிகவும் அழகாக இருக்கிறது. நாம் கடற்கரைக்குச் செல்லலாமா?"
 
 
@@ -74,24 +75,37 @@ def test_chunks_keep_paragraphs_lines_and_pauses():
 
 def test_the_language_must_fit_the_voice(client, fake_engine):
     r = client.post("/api/generate", json={"script": SCRIPT, "voice": "kokoro:af_heart"})
-    assert r.status_code == 422 and "Meena (Thooya)" in r.json()["error"]["message"]
+    assert r.status_code == 422 and "Nila (Modern)" in r.json()["error"]["message"]
     assert client.post("/api/preview", json={"text": SCRIPT, "voice": "kokoro:af_heart"}).status_code == 422
 
 
-def test_the_included_model_cannot_be_deleted_or_downloaded(client):
-    model = next(m for m in client.get("/api/models").json() if m["id"] == "indic-tamil")
+@pytest.mark.parametrize("engine", TAMIL)
+def test_the_included_model_cannot_be_deleted_or_downloaded(client, engine):
+    model = next(m for m in client.get("/api/models").json() if m["id"] == engine)
     assert model["bundled"] and not model["sources"]
-    assert client.delete("/api/models/indic-tamil").status_code == 409 and client.post("/api/models/indic-tamil/download").status_code == 409
+    assert client.delete(f"/api/models/{engine}").status_code == 409 and client.post(f"/api/models/{engine}/download").status_code == 409
 
 
-def test_the_included_model_is_intact():
-    assert ModelManager(PROJECT / "models").verify("indic-tamil")["ok"]
+@pytest.mark.parametrize("engine", TAMIL)
+def test_the_included_model_is_intact(engine):
+    assert ModelManager(PROJECT / "models").verify(engine)["ok"]
 
 
-@pytest.mark.parametrize("voice", [FEMALE, MALE, FEMALE + "-modern", MALE + "-modern"])
+def test_kokoro_tamil_keeps_the_signs_that_carry_the_melody():
+    import json
+    from app.engines.kokoro_tamil_engine import phonemes
+    assert to_words("ஏன்?! ஆஹா!! சரி… போகலாம்.", "modern", marks=True) == "ஏன்? ஆஹா! சரி. போகலாம்."
+    said = phonemes("வணக்கம், மக்களே! என்ன இது?")
+    assert "," in said and "! " in said and said.endswith("?") and " !" not in said
+    vocabulary = json.loads((PROJECT / "backend/app/engines/kokoro_vocab.json").read_text(encoding="utf-8"))
+    everything = to_words("“ஃபேஸ்புக்” ஸ்ரீ ஷூ ஹோட்டல் ஜன்னல் க்ஷணம் ஞாயிறு அங்ஙனம் மழை பள்ளி அறை நன்றி ஔவை ஐந்து; www.example.com 5/7 ₹20", marks=True)
+    assert set(phonemes(everything)) <= set(vocabulary)
+
+
+@pytest.mark.parametrize("voice", VOICES)
 def test_tamil_speaks_to_mp3(client, voice):
     ensure_dirs()
-    link_models(("indic-tamil",))
+    link_models(TAMIL)
     job = wait(client, client.post("/api/generate", json={"script": SCRIPT, "voice": voice}).json()["job_id"], 120)
     assert job["state"] == "done", job["error"]
     audio = client.get(f"/api/audio/{job['job_id']}?format=mp3").content
@@ -100,3 +114,15 @@ def test_tamil_speaks_to_mp3(client, voice):
     assert faster["result"]["audio_seconds"] < 0.85 * job["result"]["audio_seconds"]
     assert client.get(f"/api/audio/{job['job_id']}?format=mp3&download=true").headers["content-disposition"].startswith("attachment")
     assert client.post("/api/preview", json={"voice": voice}).content[:4] == b"RIFF"
+
+
+def test_kokoro_tamil_sounds_the_same_with_openvino():
+    """OpenVINO once read some weights of this model the wrong way round, which changed the rhythm without any error."""
+    pytest.importorskip("openvino")
+    from app.engines.kokoro_tamil_engine import KokoroTamilEngine
+    lengths = []
+    for backend in ("cpu", "openvino-cpu"):
+        engine = KokoroTamilEngine(PROJECT / "models/kokoro-tamil")
+        engine.load(backend, 2)
+        lengths.append([len(engine.synthesize("கயிறு அறுந்தாலும் லிஃப்ட் கீழ விழாது! ஏன்?", v)) for v in engine.voices()[:2]])
+    assert lengths[0] == lengths[1]

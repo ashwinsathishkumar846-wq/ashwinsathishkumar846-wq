@@ -106,7 +106,7 @@ def check_script(script: str, voice: Voice) -> None:
         raise VocalForgeError("Write some text first.", 422, "empty_script")
     latin, in_tamil = sum(ord(c) < 0x250 for c in letters), sum(map(tamil.is_tamil, letters))
     if letters and voice.language == "en" and in_tamil > 0.4 * len(letters):
-        names = " or ".join(v.name for v in VOICES.values() if v.language == "ta")
+        names = " or ".join(v.name for v in VOICES.values() if v.marks)
         raise VocalForgeError(f"This script is written in Tamil, but {voice.name} speaks English. Choose a Tamil voice: {names}.", 422, "language")
     if letters and latin + (in_tamil if voice.language == "ta" else 0) < 0.6 * len(letters):
         raise VocalForgeError("VocalForge speaks English and Tamil. Most of this script is written in another alphabet.", 422, "language")
@@ -216,7 +216,7 @@ class JobService:
     def _generate(self, job: Job) -> None:
         o, voice = job.options, self.engines.voice(job.options.voice)
         max_chars = ENGINES[voice.engine](Path()).max_chars
-        chunks = chunk_script(job.script, max_chars, pauses=Pauses(o.sentence_pause_ms, o.paragraph_pause_ms), british=voice.british_spelling, language=voice.language, style=voice.style)
+        chunks = chunk_script(job.script, max_chars, pauses=Pauses(o.sentence_pause_ms, o.paragraph_pause_ms), british=voice.british_spelling, language=voice.language, style=voice.style, marks=voice.marks)
         if not chunks:
             raise VocalForgeError("There is nothing to speak in this script.", 422, "empty_script")
         job.chunks_total, total = len(chunks), sum(len(c.text) for c in chunks)

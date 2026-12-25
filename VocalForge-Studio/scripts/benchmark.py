@@ -21,9 +21,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "backend"))
-VOICES = {"kokoro": "kokoro:af_heart", "piper-vctk": "piper-vctk:p374", "melo-en": "melo-en:au", "indic-tamil": "indic-tamil:female"}
+VOICES = {"kokoro": "kokoro:af_heart", "piper-vctk": "piper-vctk:p374", "melo-en": "melo-en:au", "kokoro-tamil": "kokoro-tamil:female", "indic-tamil": "indic-tamil:female"}
 WORDS = (30, 150, 180, 500)
-SCRIPTS = {"indic-tamil": ("tamil_", (30, 150))}  # Tamil words are longer: 150 of them take about as long to say as 180 English ones
+SCRIPTS = dict.fromkeys(("kokoro-tamil", "indic-tamil"), ("tamil_", (30, 150)))  # Tamil words are longer: 150 of them take about as long to say as 180 English ones
 TARGET = 300
 
 

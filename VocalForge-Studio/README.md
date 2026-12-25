@@ -19,11 +19,12 @@ Turns English and Tamil scripts into narrated MP3 files on your own Windows PC. 
 
 **What you need:** 64-bit Windows 10 (1809) or 11, 4 GB of free disk space during setup (about 2 GB afterwards) and 8 GB of memory. The setup installs its own Python and FFmpeg inside this folder. It needs no administrator rights and changes nothing else in Windows. To remove VocalForge, stop it and delete the folder.
 
-## Update from version 1.0
+## Update from version 1.0 or 1.1
 
 1. Double-click `STOP_VOCALFORGE.bat`.
 2. Extract the new ZIP file over the existing folder and let Windows replace the files. Your recordings, settings and downloaded voices stay.
 3. Double-click `START_VOCALFORGE.bat`. `SETUP.bat` is not needed: the Tamil voices are inside the ZIP file.
+4. For Tamil, choose **Nila** or **Arun**. They are new in version 1.2 and sound much more natural than Meena and Kathir.
 
 ## Make a recording
 
@@ -51,8 +52,8 @@ The default is MP3, 192 kbps, mono. The MP3 format allows more than 160 kbps onl
 | Northern Irish | Orla | Declan | Piper |
 | South African | Karen | Peter | Piper |
 | Indian | Priya | Arjun | Piper |
-| **Tamil**, traditional | Meena (Thooya) | Kathir (Thooya) | Indic-TTS |
-| **Tamil**, modern | Meena (Modern) | Kathir (Modern) | Indic-TTS |
+| **Tamil**, modern | Nila (Modern), Meena (Modern) | Arun (Modern), Kathir (Modern) | Kokoro Tamil (Nila, Arun), Indic-TTS |
+| **Tamil**, traditional | Nila (Thooya), Meena (Thooya) | Arun (Thooya), Kathir (Thooya) | Kokoro Tamil (Nila, Arun), Indic-TTS |
 
 Accent and voice type come from the documentation of the models and of the VCTK corpus; each voice in the app links to its source. The names of the Piper, MeloTTS and Tamil voices are ours.
 
@@ -61,6 +62,8 @@ Accent and voice type come from the documentation of the models and of the VCTK 
 How clearly the voices speak was checked with a speech recogniser and a 158-word script. It misheard about 1 % of the words for Kokoro's Heart, 3 % for Matilda, 4 to 11 % for Angus and 12 to 13 % for Lachlan. Part of the difference is the recogniser's trouble with accents, but for an Australian man choose Angus first.
 
 ### Tamil
+
+**Choose Nila or Arun.** Their model learned from 50 hours of expressive Tamil speech, and questions sound like questions: in a test with four sentences, `?` kept the end of the sentence 3 to 5 semitones higher than a full stop. `!` changes very little. Meena and Kathir, the voices of version 1.1, are plainer and read every sentence as a statement.
 
 | | Thooya (traditional) | Modern |
 |---|---|---|
@@ -71,8 +74,8 @@ How clearly the voices speak was checked with a speech recogniser and a 158-word
 - **Tunglish** is turned into Tamil letters by meaning, whatever the spelling (*iruku, irukku, irukkuu*). English words stay English. Choose *Show in Tamil letters* to see and correct the result before you generate.
 - It is not perfect. In 30 hastily typed comments from the internet (274 words), about one word in ten came out wrong, typing errors included. Ordinary, carefully typed sentences do better, but look at the Tamil letters before you publish.
 - Some spellings have two meanings: *malai* can be மலை, மாலை or மழை. VocalForge then takes the usual word. Type மாலை in Tamil letters, or *maalai* and *mazhai*, to be exact.
-- Both styles use the same two speakers, who were recorded reading written Tamil. The modern style changes the words and numbers, not the temperament: expect a clear narrator, not an excited YouTuber.
-- The model never learned question or exclamation marks, so questions sound like statements.
+- The melody follows the text, so write as you would talk: short sentences and a question now and then. A slightly higher speed, such as 1.1, also sounds more energetic.
+- Both styles use the same speakers. The modern style changes the words and numbers. There is no switch for emotions such as happy or excited.
 - English words get Tamil sounds.
 
 A speech recogniser that listened to a test text misheard 4 % of the letters for Meena and 10 % for Kathir in the Thooya style. For the Tunglish text it was 12 % and 14 %; that text is full of slang and English words, which the recogniser also finds harder. For Tamil, Meena is the clearer voice.

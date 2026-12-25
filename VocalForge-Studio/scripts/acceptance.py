@@ -62,8 +62,8 @@ def main() -> int:
     check("Computer is recognised", system["ram_gb"] > 1, f"{system['os']}, {system['cpu']}, {system['physical_cores']} cores, {system['ram_gb']} GB, {system['active_backend']}, {system['active_threads']} threads")
     made = []
     text = (ROOT / "benchmarks/scripts/180_words.txt").read_text(encoding="utf-8")
-    tamil = {"indic-tamil:female": "வணக்கம். இன்று 25 பேர் வந்தார்கள்.", "indic-tamil:male": "வணக்கம். இன்று 25 பேர் வந்தார்கள்.",
-             "indic-tamil:female-modern": "Vanakkam makkale! Office ku late ah ponen, romba tension.", "indic-tamil:male-modern": "Vanakkam makkale! Office ku late ah ponen, romba tension."}
+    written, typed = "வணக்கம். இன்று 25 பேர் வந்தார்கள்.", "Vanakkam makkale! Office ku late ah ponen, romba tension."
+    tamil = {f"{engine}:{gender}{style}": words for engine in ("kokoro-tamil", "indic-tamil") for style, words in (("", written), ("-modern", typed)) for gender in ("female", "male")}
     for voice in ("kokoro:af_heart", "kokoro:am_michael", "kokoro:bf_emma", "kokoro:bm_george", "piper-vctk:p374", "melo-en:au", *tamil):
         job = generate(port, voice, text if voice == "kokoro:af_heart" else tamil.get(voice) or "Good morning. The train to the coast leaves at nine, doesn't it?")
         made.append(job["job_id"])

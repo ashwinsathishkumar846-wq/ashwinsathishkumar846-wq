@@ -82,7 +82,7 @@ def preview(body: PreviewRequest, request: Request):
     check_script(text, voice)
     with manager.use(voice.engine, wait=False) as e:
         rate, out = e.sample_rate, []
-        for c in chunk_script(text, e.max_chars, british=voice.british_spelling, language=voice.language, style=voice.style):
+        for c in chunk_script(text, e.max_chars, british=voice.british_spelling, language=voice.language, style=voice.style, marks=voice.marks):
             out += [prepare_piece(e.synthesize(c.text, voice, body.speed, body.variation), rate), silence(c.pause_ms, rate)]
     if not out or not sum(map(len, out)):
         raise VocalForgeError("There is nothing to speak in this text.", 422, "empty_script")

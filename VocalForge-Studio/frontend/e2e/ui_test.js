@@ -73,11 +73,11 @@ const check = (name, ok, extra = "") => { console.log(`${ok ? "pass" : "FAIL"}  
   // Tamil
   const box = page.getByRole("textbox", { name: "Script" }), typed = "Vanakkam makkale! Innaiku oru semma topic pathi pesa porom. Office ku late ah ponen.";
   await box.fill("வணக்கம்! இன்று வானிலை மிகவும் அழகாக இருக்கிறது.");
-  await page.getByRole("button", { name: "Use Meena (Thooya)" }).click();
-  check("A Tamil script offers the Tamil voices", await page.getByRole("button", { name: "Use Meena (Thooya)" }).count() === 0);
+  await page.getByRole("button", { name: "Use Nila (Modern)" }).click();
+  check("A Tamil script offers the Tamil voices", await page.getByRole("button", { name: "Use Nila (Modern)" }).count() === 0);
   await page.getByText("Male", { exact: true }).first().click();
   await page.getByLabel("Accent").selectOption("Tamil, modern");
-  await page.getByText("Kathir (Modern)", { exact: true }).click();
+  await page.getByText("Arun (Modern)", { exact: true }).click();
   await box.fill(typed);
   await page.getByRole("button", { name: "Show in Tamil letters" }).click();
   await page.waitForFunction(() => document.querySelector("textarea").value.includes("ஆபீஸுக்கு லேட்டா போனேன்"));

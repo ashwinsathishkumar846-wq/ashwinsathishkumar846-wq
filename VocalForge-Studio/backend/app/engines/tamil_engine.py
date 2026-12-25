@@ -21,7 +21,7 @@ class TamilEngine(Engine):
     def __init__(self, model_dir):
         super().__init__(model_dir)
         self.id, self.name = self.ID, "Indic-TTS Tamil"
-        self.description = "Tamil as spoken in India, one female and one male speaker, each in traditional (Thooya) and modern spoken style. Accepts Tamil script and Tunglish; English words are read with Tamil sounds."
+        self.description = "The Tamil voices of version 1.1: clear, but plainer than Kokoro Tamil. One female and one male speaker, each in traditional (Thooya) and modern spoken style. Accepts Tamil script and Tunglish; English words are read with Tamil sounds."
         self.sample_rate, self.max_chars = 22050, 180
         self.capabilities = Capabilities(speed=(0.5, 2.0))
         self.licence = Licence("MIT", "https://github.com/AI4Bharat/Indic-TTS/blob/master/LICENSE.txt", "yes", "Copyright (c) 2023 AI4Bharat. The authors trained the voices on the IndicTTS recordings of IIT Madras.")
