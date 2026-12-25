@@ -9,7 +9,7 @@ export default function VoicesPage() {
   const { voices } = useApp(), filter = useVoiceFilter(voices), router = useRouter();
   return (
     <>
-      <PageTitle title="Voices">Accent and voice type come from the documentation of each model.</PageTitle>
+      <PageTitle title="Voices">Accent, language and voice type come from the documentation of each model.</PageTitle>
       <div className="mb-5 grid items-end gap-3 sm:grid-cols-2 lg:grid-cols-[1.4fr_1fr_1fr_1.2fr_auto]">
         <div className="relative"><Search size={15} className="absolute top-2.5 left-3 text-soft" aria-hidden="true" /><input type="search" aria-label="Search voices" placeholder="Search voices" className="field !pl-9" value={filter.search} onChange={(e) => filter.setSearch(e.target.value)} /></div>
         <VoiceFilters filter={filter} />

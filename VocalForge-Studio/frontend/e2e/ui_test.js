@@ -70,6 +70,25 @@ const check = (name, ok, extra = "") => { console.log(`${ok ? "pass" : "FAIL"}  
     check(`${name} download`, file.subarray(0, magic.length).toString() === magic && download.suggestedFilename().endsWith(name.toLowerCase()), `${download.suggestedFilename()}, ${file.length} bytes`);
   }
 
+  // Tamil
+  const box = page.getByRole("textbox", { name: "Script" }), typed = "Vanakkam makkale! Innaiku oru semma topic pathi pesa porom. Office ku late ah ponen.";
+  await box.fill("வணக்கம்! இன்று வானிலை மிகவும் அழகாக இருக்கிறது.");
+  await page.getByRole("button", { name: "Use Meena (Thooya)" }).click();
+  check("A Tamil script offers the Tamil voices", await page.getByRole("button", { name: "Use Meena (Thooya)" }).count() === 0);
+  await page.getByText("Male", { exact: true }).first().click();
+  await page.getByLabel("Accent").selectOption("Tamil, modern");
+  await page.getByText("Kathir (Modern)", { exact: true }).click();
+  await box.fill(typed);
+  await page.getByRole("button", { name: "Show in Tamil letters" }).click();
+  await page.waitForFunction(() => document.querySelector("textarea").value.includes("ஆபீஸுக்கு லேட்டா போனேன்"));
+  await shot("tamil");
+  await page.getByRole("button", { name: "Back to my text" }).click();
+  check("Tunglish is shown in Tamil letters and back", await box.inputValue() === typed);
+  await page.getByRole("textbox", { name: "Title" }).fill("Tunglish");
+  await generate.click();
+  await page.getByRole("button", { name: "Play Tunglish" }).waitFor({ timeout: 60000 });
+  check("Tunglish is spoken", true);
+
   await page.getByRole("link", { name: "Voices" }).click();
   await page.getByRole("searchbox", { name: "Search voices" }).fill("aus male");
   await page.getByText("2 voices").waitFor();
@@ -95,6 +114,7 @@ const check = (name, ok, extra = "") => { console.log(`${ok ? "pass" : "FAIL"}  
   await kokoro.getByRole("button", { name: "Delete" }).click();
   await page.getByRole("dialog").getByRole("button", { name: "Keep" }).click();
   check("Deleting a model asks first", await kokoro.getByRole("button", { name: "Verify" }).isVisible());
+  check("The included Tamil model cannot be deleted", await page.getByRole("listitem").filter({ has: page.getByRole("heading", { name: /Tamil/ }) }).getByRole("button", { name: "Delete" }).count() === 0);
   await shot("models");
 
   await page.getByRole("link", { name: "History" }).click();

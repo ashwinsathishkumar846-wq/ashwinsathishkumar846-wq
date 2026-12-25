@@ -25,7 +25,7 @@ def main():
         engine = cls(MODELS_DIR / cls.ID)
         engine.load("cpu", 4)
         for v in wanted:
-            pieces = [x for c in chunk_script(TEXT.format(name=v.name), engine.max_chars, british=v.british_spelling) for x in (prepare_piece(engine.synthesize(c.text, v), engine.sample_rate), silence(c.pause_ms, engine.sample_rate))]
+            pieces = [x for c in chunk_script(v.hello or TEXT.format(name=v.name), engine.max_chars, british=v.british_spelling, language=v.language, style=v.style) for x in (prepare_piece(engine.synthesize(c.text, v), engine.sample_rate), silence(c.pause_ms, engine.sample_rate))]
             np.concatenate(pieces).astype("<f4").tofile(raw)
             gain, limit = ffmpeg.mastering(raw, engine.sample_rate, -16)
             ffmpeg.encode(raw, engine.sample_rate, SAMPLES_DIR / f"{v.id.replace(':', '_')}.mp3", kind="mp3", kbps=64, out_rate=24000, gain_db=gain, limit=limit, title=f"VocalForge sample: {v.name}")

@@ -12,7 +12,7 @@
   --color-ember-deep: #c9651c;
   --color-good: #7fc79a;
   --color-bad: #f28b82;
-  --font-sans: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  --font-sans: "Segoe UI Variable Text", "Segoe UI", "Nirmala UI", system-ui, sans-serif;
 }
 
 :root {

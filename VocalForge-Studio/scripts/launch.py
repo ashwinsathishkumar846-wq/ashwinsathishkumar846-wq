@@ -8,6 +8,10 @@ import control
 def main() -> int:
     try:
         found = control.running()
+        if found and found[1].get("version") != control.installed_version():
+            print(" An older version of VocalForge is still running. Restarting it ...")
+            control.stop()
+            found = None
         if found:
             port = found[0]
             print(" VocalForge is already running.")

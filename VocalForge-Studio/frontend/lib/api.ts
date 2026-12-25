@@ -1,6 +1,6 @@
 export type Licence = { name: string; url: string; commercial: string; note: string };
 export type Voice = {
-  id: string; name: string; engine: string; engine_name: string; accent: string; locale: string; gender: string; source: string; quality: string; note: string;
+  id: string; name: string; engine: string; engine_name: string; accent: string; locale: string; style: string; gender: string; source: string; quality: string; note: string;
   licence: Licence; installed: boolean; favourite: boolean; sample: boolean;
 };
 export type Engine = {
@@ -22,7 +22,7 @@ export type Studio = {
 export type Tuning = { backend: string; threads: number; rtf: number; measured_at: string; results: { name: string; rtf: number | null; ok: boolean; error: string }[] };
 export type Settings = { default_engine: string; backend: string; threads: number; idle_unload_minutes: number; favourites: string[]; studio: Studio };
 export type Model = {
-  id: string; name: string; version: string; publisher: string; homepage: string; summary: string; recommended: boolean; download_bytes: number; disk_bytes: number;
+  id: string; name: string; version: string; publisher: string; homepage: string; summary: string; recommended: boolean; bundled: boolean; download_bytes: number; disk_bytes: number;
   sources: { url: string; sha256: string; bytes: number }[]; licence: Licence; voices: number; default: boolean; loaded: boolean; installed: boolean; damaged: boolean;
   task: { state: "downloading" | "installing" | "done" | "failed" | "cancelled"; done: number; total: number; message: string; speed: number } | null;
 };

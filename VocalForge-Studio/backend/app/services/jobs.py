@@ -21,8 +21,10 @@ from ..audio import ffmpeg
 from ..audio.assemble import prepare_piece, silence
 from ..config import DATA_DIR, OUTPUT_DIR
 from ..database import db
-from ..engines import ENGINES
+from ..engines import ENGINES, VOICES
+from ..engines.base import Voice
 from ..errors import Cancelled, VocalForgeError
+from ..text import tamil
 from ..text.chunker import Pauses, chunk_script, split_long
 from .engine_manager import EngineManager
 
@@ -88,8 +90,8 @@ class Job:
 
 def slug(text: str, limit: int = 40) -> str:
     """A part of a file name that is valid on Windows."""
-    text = unicodedata.normalize("NFKD", text).encode("ascii", "ignore").decode()
-    return re.sub(r"[^A-Za-z0-9]+", "-", text).strip("-")[:limit].strip("-") or "speech"
+    text = "".join(c if tamil.is_tamil(c) else unicodedata.normalize("NFKD", c).encode("ascii", "ignore").decode() for c in unicodedata.normalize("NFC", text))
+    return re.sub(rf"[^A-Za-z0-9{tamil.TAMIL}]+", "-", text).strip("-")[:limit].strip("-") or "speech"
 
 
 def auto_title(script: str) -> str:
@@ -98,12 +100,16 @@ def auto_title(script: str) -> str:
     return (title[:57] + "…") if len(title) > 58 else title + ("…" if len(words) > 8 else "")
 
 
-def check_script(script: str) -> None:
+def check_script(script: str, voice: Voice) -> None:
     letters = [c for c in script if c.isalpha()]
     if not letters and not any(c.isdigit() for c in script):
         raise VocalForgeError("Write some text first.", 422, "empty_script")
-    if letters and sum(ord(c) < 0x250 for c in letters) < 0.6 * len(letters):
-        raise VocalForgeError("VocalForge speaks English only. Most of this script is written in another alphabet.", 422, "language")
+    latin, in_tamil = sum(ord(c) < 0x250 for c in letters), sum(map(tamil.is_tamil, letters))
+    if letters and voice.language == "en" and in_tamil > 0.4 * len(letters):
+        names = " or ".join(v.name for v in VOICES.values() if v.language == "ta")
+        raise VocalForgeError(f"This script is written in Tamil, but {voice.name} speaks English. Choose a Tamil voice: {names}.", 422, "language")
+    if letters and latin + (in_tamil if voice.language == "ta" else 0) < 0.6 * len(letters):
+        raise VocalForgeError("VocalForge speaks English and Tamil. Most of this script is written in another alphabet.", 422, "language")
 
 
 def write_wav(raw: Path, rate: int, target: Path, gain_db: float = 0.0) -> None:
@@ -129,8 +135,8 @@ class JobService:
         self._thread.start()
 
     def submit(self, script: str, title: str, options: Options) -> Job:
-        check_script(script)
         voice = self.engines.voice(options.voice)
+        check_script(script, voice)
         self.engines.models.require(voice.engine)
         if options.format == "mp3" or options.sample_rate or options.channels != 1:
             ffmpeg.require()
@@ -210,7 +216,7 @@ class JobService:
     def _generate(self, job: Job) -> None:
         o, voice = job.options, self.engines.voice(job.options.voice)
         max_chars = ENGINES[voice.engine](Path()).max_chars
-        chunks = chunk_script(job.script, max_chars, pauses=Pauses(o.sentence_pause_ms, o.paragraph_pause_ms), british=voice.british_spelling)
+        chunks = chunk_script(job.script, max_chars, pauses=Pauses(o.sentence_pause_ms, o.paragraph_pause_ms), british=voice.british_spelling, language=voice.language, style=voice.style)
         if not chunks:
             raise VocalForgeError("There is nothing to speak in this script.", 422, "empty_script")
         job.chunks_total, total = len(chunks), sum(len(c.text) for c in chunks)

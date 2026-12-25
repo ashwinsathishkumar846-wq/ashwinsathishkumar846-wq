@@ -1,6 +1,6 @@
 # VocalForge Studio
 
-Turns English scripts into narrated MP3 files on your own Windows PC. After the setup it needs no internet, no account and no graphics card from NVIDIA. Your scripts and recordings never leave the computer.
+Turns English and Tamil scripts into narrated MP3 files on your own Windows PC. After the setup it needs no internet, no account and no graphics card from NVIDIA. Your scripts and recordings never leave the computer.
 
 ## Install and start
 
@@ -18,6 +18,12 @@ Turns English scripts into narrated MP3 files on your own Windows PC. After the 
 | `BENCHMARK.bat` | Measures this PC and writes `benchmarks\benchmark_report.md`. |
 
 **What you need:** 64-bit Windows 10 (1809) or 11, 4 GB of free disk space during setup (about 2 GB afterwards) and 8 GB of memory. The setup installs its own Python and FFmpeg inside this folder. It needs no administrator rights and changes nothing else in Windows. To remove VocalForge, stop it and delete the folder.
+
+## Update from version 1.0
+
+1. Double-click `STOP_VOCALFORGE.bat`.
+2. Extract the new ZIP file over the existing folder and let Windows replace the files. Your recordings, settings and downloaded voices stay.
+3. Double-click `START_VOCALFORGE.bat`. `SETUP.bat` is not needed: the Tamil voices are inside the ZIP file.
 
 ## Make a recording
 
@@ -45,12 +51,30 @@ The default is MP3, 192 kbps, mono. The MP3 format allows more than 160 kbps onl
 | Northern Irish | Orla | Declan | Piper |
 | South African | Karen | Peter | Piper |
 | Indian | Priya | Arjun | Piper |
+| **Tamil**, traditional | Meena (Thooya) | Kathir (Thooya) | Indic-TTS |
+| **Tamil**, modern | Meena (Modern) | Kathir (Modern) | Indic-TTS |
 
-Accent and voice type come from the documentation of the models and of the VCTK corpus; each voice in the app links to its source. The names of the Piper and MeloTTS voices are ours.
+Accent and voice type come from the documentation of the models and of the VCTK corpus; each voice in the app links to its source. The names of the Piper, MeloTTS and Tamil voices are ours.
 
 **Kokoro sounds best** and is the right choice for narration: start with Heart, Bella, Michael or Fenrir (American) and Emma or George (British). Piper is several times faster and has more accents, but sounds plainer. MeloTTS is there for the Australian female voice and can stumble over a word, so listen to the result.
 
 How clearly the voices speak was checked with a speech recogniser and a 158-word script. It misheard about 1 % of the words for Kokoro's Heart, 3 % for Matilda, 4 to 11 % for Angus and 12 to 13 % for Lachlan. Part of the difference is the recogniser's trouble with accents, but for an Australian man choose Angus first.
+
+### Tamil
+
+| | Thooya (traditional) | Modern |
+|---|---|---|
+| Write | Tamil script | Tamil script, Tunglish, or both mixed |
+| Example | அவர்கள் இன்று வருகிறார்கள். | Machan, office ku late ah ponen da! |
+| Reading | Exactly as written, with formal numbers: இருபத்து ஐந்து | As people talk: இருவத்தி அஞ்சு. Written endings become spoken ones: வருகிறார்கள் → வர்றாங்க |
+
+- **Tunglish** is turned into Tamil letters by meaning, whatever the spelling (*iruku, irukku, irukkuu*). English words stay English. Choose *Show in Tamil letters* to see and correct the result before you generate.
+- Some spellings have two meanings: *malai* can be மலை, மாலை or மழை. VocalForge then takes the usual word. Type மாலை in Tamil letters, or *maalai* and *mazhai*, to be exact.
+- Both styles use the same two speakers, who were recorded reading written Tamil. The modern style changes the words and numbers, not the temperament: expect a clear narrator, not an excited YouTuber.
+- The model never learned question or exclamation marks, so questions sound like statements.
+- English words get Tamil sounds.
+
+A speech recogniser that listened to a test text misheard 4 % of the letters for Meena and 10 % for Kathir in the Thooya style. For the Tunglish text it was 12 % and 14 %; that text is full of slang and English words, which the recogniser also finds harder. For Tamil, Meena is the clearer voice.
 
 No engine here has a pitch or emotion control, so the app offers none. Piper and MeloTTS have a *Variation* control.
 
@@ -75,6 +99,9 @@ The Models page downloads, checks, repairs and deletes models. Every download ha
 | [Kokoro-82M](https://github.com/hexgrad/kokoro) | Apache 2.0 | Yes |
 | [Piper](https://github.com/rhasspy/piper) voice from the [VCTK corpus](https://doi.org/10.7488/ds/2645) | CC BY 4.0 | Yes, if you credit "CSTR VCTK Corpus, University of Edinburgh" |
 | [MeloTTS English](https://github.com/myshell-ai/MeloTTS) | MIT | Yes |
+| [Indic-TTS Tamil](https://github.com/AI4Bharat/Indic-TTS) by AI4Bharat, IIT Madras (included) | MIT | Yes |
+| [IndicXlit](https://github.com/AI4Bharat/IndicXlit) by AI4Bharat (Tunglish and Tamil word frequencies, included) | MIT | Yes |
+| [SymSpell](https://github.com/wolfgarbe/SymSpell) English word frequencies (included) | MIT | Yes |
 | [Misaki](https://github.com/hexgrad/misaki) (pronunciation, included in a shortened form) | Apache 2.0 | Yes |
 | [eSpeak NG](https://github.com/espeak-ng/espeak-ng) (pronunciation, installed by the setup) | GPL 3.0 | Your recordings are not affected. The licence matters if you pass on the program itself. |
 | [FFmpeg](https://ffmpeg.org) (installed by the setup) | GPL | As above |
@@ -96,21 +123,21 @@ The app listens only on 127.0.0.1, so other devices cannot reach it, and it refu
 | The app does not start | Read the message in the window. The full log is `data\server.log`. Running `SETUP.bat` again repairs most problems. |
 | You moved the folder | Run `SETUP.bat` once more. |
 | "FFmpeg was not found" | A virus scanner may have removed it. Run `SETUP.bat` again. WAV works without FFmpeg. |
-| A model is marked as damaged | Choose *Repair* on the Models page. |
+| A model is marked as damaged | Choose *Repair* on the Models page. For the Tamil model, extract the ZIP file over the folder again. |
 | Generation is slow | Plug in the charger, set the Windows power mode to *Best performance*, and use *Find the fastest setting*. |
-| A word is pronounced wrongly | Spell it as it sounds, for example "Shivawn" for "Siobhan". |
+| A word is pronounced wrongly | Spell it as it sounds, for example "Shivawn" for "Siobhan". For Tamil voices, write the word in Tamil letters. |
 
 ## Limitations
 
-- English only.
+- English and Tamil only. A Tamil voice reads English words with Tamil sounds; an English voice cannot read Tamil.
 - Very long scripts work, but cannot be edited sentence by sentence: a change means generating again.
 - The speech does not know what it says. Names, unusual abbreviations and ambiguous numbers can be read wrongly, so listen before you publish.
 
 ## For developers
 
 ```
-backend/app/engines     Kokoro, Piper and MeloTTS, and the ONNX Runtime / OpenVINO layer
-backend/app/text        numbers, abbreviations, sentence splitting
+backend/app/engines     Kokoro, Piper, MeloTTS and Indic-TTS, and the ONNX Runtime / OpenVINO layer
+backend/app/text        numbers, abbreviations, sentence splitting, Tamil and Tunglish
 backend/app/audio       joining, loudness, FFmpeg
 backend/app/services    jobs, model downloads, engine loading, speed test
 backend/app/api         HTTP API; its description is at /api/docs (that page needs the internet)

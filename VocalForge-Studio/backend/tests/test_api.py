@@ -260,5 +260,5 @@ def test_a_changed_download_is_refused(server):
 
 def test_catalogue_uses_https_and_pinned_hashes():
     for m in catalog.MODELS.values():
-        assert m.id in ENGINES and all(d.url.startswith("https://github.com/") and len(d.sha256) == 64 for d in m.downloads) and all(len(h) == 64 for _, h in m.files.values())
+        assert m.bundled == (not m.downloads) and m.id in ENGINES and all(d.url.startswith("https://github.com/") and len(d.sha256) == 64 for d in m.downloads) and all(len(h) == 64 for _, h in m.files.values())
     assert json.dumps([v.id for v in VOICES.values()])

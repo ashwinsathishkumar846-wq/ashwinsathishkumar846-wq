@@ -11,7 +11,7 @@ export function useVoiceFilter(voices: Voice[]) {
   const found = useMemo(() => {
     const words = search.toLowerCase().split(/\s+/).filter(Boolean);
     return voices.filter((v) => (!engine || v.engine === engine) && (!accent || v.accent === accent) && (!gender || v.gender === gender) && (!starred || v.favourite)
-      && words.every((w) => `${v.name} ${v.accent} ${v.gender} ${v.engine_name} ${v.note}`.toLowerCase().split(/[\s,]+/).some((x) => x.startsWith(w))));
+      && words.every((w) => `${v.name} ${v.accent} ${v.gender} ${v.engine_name} ${v.note}`.toLowerCase().split(/[\s,()]+/).some((x) => x.startsWith(w))));
   }, [voices, engine, accent, gender, search, starred]);
   return { engine, setEngine: (e: string) => { setEngine(e); if (e && accent && !voices.some((v) => v.engine === e && v.accent === accent)) setAccent(""); }, accent, setAccent, gender, setGender, search, setSearch, starred, setStarred, accents, found };
 }
@@ -22,7 +22,7 @@ export function VoiceFilters({ filter: f }: { filter: Filter }) {
   return (
     <>
       <Field label="Engine">{(id) => <select id={id} className="field" value={f.engine} onChange={(e) => f.setEngine(e.target.value)}><option value="">All engines</option>{engines.map((e) => <option key={e.id} value={e.id}>{e.name}{e.installed ? "" : " (not installed)"}</option>)}</select>}</Field>
-      <Field label="Accent">{(id) => <select id={id} className="field" value={f.accent} onChange={(e) => f.setAccent(e.target.value)}><option value="">All accents</option>{f.accents.map((a) => <option key={a}>{a}</option>)}</select>}</Field>
+      <Field label="Accent or language">{(id) => <select id={id} className="field" value={f.accent} onChange={(e) => f.setAccent(e.target.value)}><option value="">All</option>{f.accents.map((a) => <option key={a}>{a}</option>)}</select>}</Field>
       <fieldset>
         <legend className="mb-1 text-sm text-soft">Voice type</legend>
         <div className="flex rounded-lg border border-edge bg-raised p-0.5 text-sm">

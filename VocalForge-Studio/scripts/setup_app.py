@@ -20,6 +20,7 @@ def main() -> int:
     from app.config import DATA_DIR, ensure_dirs
     from app.database import db
     from app.engines import ENGINES, VOICES
+    from app.engines.base import TEST_SENTENCE
     from app.errors import VocalForgeError
     from app.models.catalog import MODELS
     from app.services.engine_manager import EngineManager, tune
@@ -37,7 +38,11 @@ def main() -> int:
     models = ModelManager()
     if "--no-models" not in sys.argv:
         for m in MODELS.values():
-            if "--minimal" in sys.argv and not m.recommended:
+            if "--minimal" in sys.argv and not (m.recommended or m.bundled):
+                continue
+            if m.bundled:
+                step(f"Voice model {m.name} (included, licence: {ENGINES[m.id](Path()).licence.name})")
+                print("Intact." if models.installed(m.id) and models.verify(m.id)["ok"] else "Its files are missing or damaged. Extract the VocalForge ZIP file into this folder again to use it.")
                 continue
             step(f"Voice model {m.name} ({m.download_size / 1e6:.0f} MB, licence: {ENGINES[m.id](Path()).licence.name})")
             if models.installed(m.id) and models.verify(m.id)["ok"]:
@@ -66,7 +71,7 @@ def main() -> int:
         voice = next(v for v in VOICES.values() if v.engine == m)
         with engines.use(m) as e:
             started = time.perf_counter()
-            audio = e.synthesize("This is a short test of the installation.", voice)
+            audio = e.synthesize(TEST_SENTENCE[voice.language], voice)
             print(f"{e.name}: {len(audio) / e.sample_rate:.1f} s of speech in {time.perf_counter() - started:.1f} s")
             if len(audio) < e.sample_rate:
                 print("The voice produced no usable sound.")

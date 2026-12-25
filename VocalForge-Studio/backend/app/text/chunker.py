@@ -4,6 +4,7 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass
 
+from . import tamil
 from .normalize import clean, to_words
 
 PAUSE_TAG = re.compile(r"\[\s*pause(?:\s*:?\s*(\d+(?:\.\d+)?)\s*(ms|s)?)?\s*\]", re.I)
@@ -51,7 +52,7 @@ def split_long(sentence: str, limit: int, level: int = 0) -> list[str]:
     return out
 
 
-def chunk_script(script: str, max_chars: int, min_chars: int = 24, pauses: Pauses = Pauses(), british: bool = False) -> list[Chunk]:
+def chunk_script(script: str, max_chars: int, min_chars: int = 24, pauses: Pauses = Pauses(), british: bool = False, language: str = "en", style: str = "") -> list[Chunk]:
     """
     One chunk per sentence. This costs nothing in speed, because these models take time in proportion to
     the length, and it keeps the melody of each sentence and question intact. Very short sentences are
@@ -65,10 +66,12 @@ def chunk_script(script: str, max_chars: int, min_chars: int = 24, pauses: Pause
         for start, end, pause in [*spans, (len(paragraph), len(paragraph), -1)]:
             # A line break inside a paragraph ends a sentence when punctuation is missing (titles, lists, verse).
             lines = [x.strip() for x in paragraph[position:start].split("\n") if x.strip()]
-            text = " ".join(x if re.search(r"""[.!?…,;:—-]["')]*$""", x) or not (i + 1 < len(lines) and lines[i + 1][:1].isupper()) else x + "." for i, x in enumerate(lines))
+            # Tamil has no capital letters, so there a short line counts as complete.
+            complete = lambda i: i + 1 < len(lines) and (len(lines[i]) < 50 if language == "ta" else lines[i + 1][:1].isupper())
+            text = " ".join(x + "." if complete(i) and not re.search(r"""[.!?…,;:—-]["')]*$""", x) else x for i, x in enumerate(lines))
             position = end
             group: list[str] = []
-            for s in sentences(to_words(text, british)):
+            for s in sentences(tamil.to_words(text, style) if language == "ta" else to_words(text, british)):
                 if group and (len(s) < min_chars or len(group[-1]) < min_chars) and len(group[-1]) + 1 + len(s) <= max_chars:
                     group[-1] += " " + s
                 else:

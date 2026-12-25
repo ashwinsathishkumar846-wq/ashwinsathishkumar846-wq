@@ -15,6 +15,7 @@ from ..errors import Cancelled, VocalForgeError
 from ..models.catalog import MODELS, Download, ModelInfo
 
 _CHUNK = 1 << 18
+_BUNDLED = "{} comes with VocalForge, but its files are missing or damaged. Extract the VocalForge ZIP file into this folder again."
 
 
 def _hash(path: Path, tick=lambda n: None) -> str:
@@ -54,6 +55,8 @@ class ModelManager:
 
     def require(self, model_id: str) -> Path:
         if not self.installed(model_id):
+            if self.info(model_id).bundled:
+                raise VocalForgeError(_BUNDLED.format(self.info(model_id).name), 409, "model_missing")
             raise VocalForgeError(f"The model {self.info(model_id).name} is not installed. Download it on the Models page.", 409, "model_missing")
         return self.folder(model_id)
 
@@ -68,6 +71,8 @@ class ModelManager:
 
     def start_download(self, model_id: str) -> None:
         info = self.info(model_id)
+        if info.bundled:
+            raise VocalForgeError(_BUNDLED.format(info.name) if not self.installed(model_id) else f"{info.name} is already part of VocalForge.", 409, "bundled")
         with self._lock:
             if (self._tasks.get(model_id) or {}).get("state") in ("downloading", "installing"):
                 return
@@ -179,6 +184,8 @@ class ModelManager:
 
     def delete(self, model_id: str) -> None:
         folder = self.folder(model_id)
+        if self.info(model_id).bundled:
+            raise VocalForgeError(f"{self.info(model_id).name} is part of VocalForge and cannot be deleted here.", 409, "bundled")
         if (self._tasks.get(model_id) or {}).get("state") in ("downloading", "installing"):
             raise VocalForgeError("This model is being downloaded. Stop the download first.", 409, "busy")
         shutil.rmtree(self.root / f".{model_id}.partial", ignore_errors=True)

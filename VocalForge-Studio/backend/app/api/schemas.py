@@ -26,6 +26,10 @@ class GenerateRequest(_Strict):
     normalize: bool = True
 
 
+class ScriptText(_Strict):
+    text: str = Field(max_length=MAX_SCRIPT_CHARS)
+
+
 class PreviewRequest(_Strict):
     voice: str = Field(max_length=80)
     text: str = Field("", max_length=300)

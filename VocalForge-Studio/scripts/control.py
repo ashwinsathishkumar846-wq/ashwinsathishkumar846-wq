@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import socket
 import subprocess
 import sys
@@ -43,6 +44,11 @@ def running() -> tuple[int, dict] | None:
         return None
     info = health(state["port"])
     return (state["port"], info) if info and info["pid"] == state["pid"] else None
+
+
+def installed_version() -> str:
+    text = (Path(__file__).resolve().parents[1] / "backend" / "app" / "config.py").read_text(encoding="utf-8")
+    return re.search(r'^VERSION = "(.+?)"', text, re.M)[1]
 
 
 def free_port() -> int:

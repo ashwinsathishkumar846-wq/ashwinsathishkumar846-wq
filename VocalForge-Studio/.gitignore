@@ -1,6 +1,7 @@
 # VocalForge data that must not be committed
 models/*
 !models/README.md
+!models/indic-tamil/
 output/*
 !output/README.md
 /data/

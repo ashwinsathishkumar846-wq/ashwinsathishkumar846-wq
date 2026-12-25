@@ -21,8 +21,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "backend"))
-VOICES = {"kokoro": "kokoro:af_heart", "piper-vctk": "piper-vctk:p374", "melo-en": "melo-en:au"}
+VOICES = {"kokoro": "kokoro:af_heart", "piper-vctk": "piper-vctk:p374", "melo-en": "melo-en:au", "indic-tamil": "indic-tamil:female"}
 WORDS = (30, 150, 180, 500)
+SCRIPTS = {"indic-tamil": ("tamil_", (30, 150))}  # Tamil words are longer: 150 of them take about as long to say as 180 English ones
 TARGET = 300
 
 
@@ -65,7 +66,7 @@ def case(voice: str, words: int, backend: str, threads: int) -> dict:
     db.save_settings({"backend": backend, "threads": threads})
     from app.config import APP_ROOT
     jobs = JobService(EngineManager(ModelManager(APP_ROOT / "models")))
-    imports, script = time.perf_counter() - started, (ROOT / "benchmarks" / "scripts" / f"{words}_words.txt").read_text(encoding="utf-8")
+    imports, script = time.perf_counter() - started, (ROOT / "benchmarks" / "scripts" / f"{SCRIPTS.get(voice.partition(':')[0], ('',))[0]}{words}_words.txt").read_text(encoding="utf-8")
     child, stop, current = [0.0], threading.Event(), []
     threading.Thread(target=ffmpeg_memory, args=(stop, lambda: current and current[-1].state == "exporting", child), daemon=True).start()
     out = {"voice": voice, "script_words": len(script.split()), "app_start": imports}
@@ -136,13 +137,13 @@ def main() -> int:
     power, rows = power_state(), []
     print(f"{info['cpu']}, {info['ram_gb']} GB, {BACKENDS[backend]}, {threads} threads, {power}\n")
     for e in engines:
-        for words in (30, 180) if a.quick else WORDS:
+        for words in (30, 180) if a.quick else SCRIPTS.get(e, ("", WORDS))[1]:
             r = run_case(VOICES[e], words, backend, threads)
             rows.append((e, words, r))
             print(f"{ENGINES[e](Path()).name:16s} {words:4d} words  " + (f"FAILED: {r['error']}" if "error" in r else f"cold {r['cold']['total']:6.1f} s  warm {r['warm']['total']:6.1f} s  audio {r['warm']['audio']:6.1f} s  RTF {r['warm']['rtf']:.3f}  peak {r['peak_ram']:.0f} MB"), flush=True)
 
     good = [(e, w, r) for e, w, r in rows if "error" not in r]
-    target = [(e, r) for e, w, r in good if w == 180]
+    target = [(e, r) for e, w, r in good if w in (150, 180) and w == max(x for y, x, _ in good if y == e and x <= 180)]
     out = ["# VocalForge benchmark", "", f"Measured on {time.strftime('%Y-%m-%d %H:%M')} by `python scripts/benchmark.py`" + (" --quick" if a.quick else "") + ". **These numbers belong to the computer below and to no other.**", "",
            "## Computer", "", "| | |", "|---|---|"]
     out += [f"| {k} | {v} |" for k, v in (

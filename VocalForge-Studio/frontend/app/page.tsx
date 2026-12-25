@@ -10,11 +10,13 @@ import { audioUrl, type Job, megabytes, previewUrl, send, spoken, type Studio } 
 
 const DRAFT = "vocalforge-draft";
 const LIMIT = 200_000;
+const TAMIL_PACE = { traditional: 98, modern: 128 } as Record<string, number>;  // words per minute without pauses; written Tamil has long words
 const pause = (ms: number) => (ms ? `${(ms / 1000).toFixed(2)} s` : "none");
 
 export default function StudioPage() {
   const { voices, engines, settings, job, track, cancel, setError, play, sound } = useApp();
   const [script, setScript] = useState(""), [title, setTitle] = useState(""), [options, setOptions] = useState<Studio | null>(null), [starting, setStarting] = useState(false);
+  const [before, setBefore] = useState<string | null>(null), [converting, setConverting] = useState(false);  // the script as it was typed, while Tamil letters are shown
 
   useEffect(() => {
     const draft = JSON.parse(localStorage.getItem(DRAFT) ?? "{}");
@@ -28,17 +30,28 @@ export default function StudioPage() {
     try { localStorage.setItem(DRAFT, JSON.stringify(draft)); } catch { /* a very long draft is simply not kept */ }
   };
 
+  const voice = voices.find((v) => v.id === options?.voice), speaksTamil = voice?.locale.startsWith("ta") ?? false;
   const words = useMemo(() => script.trim().split(/\s+/).filter(Boolean).length, [script]);
   const seconds = useMemo(() => {
     if (!options || !words) return 0;
     const paragraphs = script.trim().split(/\n\s*\n/).length, sentences = Math.max(1, (script.match(/[.!?…]+(\s|$)/g) ?? []).length);
-    return (words / 172) * 60 / options.speed + ((sentences - paragraphs) * options.sentence_pause_ms + (paragraphs - 1) * options.paragraph_pause_ms) / 1000;
-  }, [script, words, options]);
+    const pace = TAMIL_PACE[voice?.style ?? ""] ?? 172;
+    return (words / pace) * 60 / options.speed + ((sentences - paragraphs) * options.sentence_pause_ms + (paragraphs - 1) * options.paragraph_pause_ms) / 1000;
+  }, [script, words, options, voice]);
 
   if (!options) return <p className="text-sm text-soft">Loading…</p>;
   const set = (changes: Partial<Studio>) => setOptions({ ...options, ...changes });
-  const voice = voices.find((v) => v.id === options.voice), engine = engines.find((e) => e.id === voice?.engine), active = isActive(job);
+  const engine = engines.find((e) => e.id === voice?.engine), active = isActive(job);
 
+  const letters = script.match(/\p{L}/gu)?.length ?? 0, tamil = script.match(/[\u0b85-\u0bb9]/g)?.length ?? 0;
+  const mismatch = letters > 8 && voice && !speaksTamil && tamil > 0.4 * letters, tunglish = /[a-z]{2}/i.test(script);
+  const tamilVoices = voices.filter((v) => v.locale.startsWith("ta"));
+
+  const toTamil = async () => {
+    setConverting(true); setError("");
+    try { const { text } = await send<{ text: string }>("POST", "/tamil-script", { text: script }); setBefore(script); edit({ script: text }); } catch (e) { setError((e as Error).message); }
+    setConverting(false);
+  };
   const generate = async () => {
     setStarting(true); setError("");
     try { track(await send<Job>("POST", "/generate", { ...options, script, title })); } catch (e) { setError((e as Error).message); }
@@ -51,15 +64,27 @@ export default function StudioPage() {
   });
 
   return (
-    <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_23rem]">
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-6 xl:grid-cols-[minmax(0,1fr)_23rem]">
       <h1 className="sr-only">Speech studio</h1>
       <section aria-label="Script" className="flex min-w-0 flex-col gap-4 xl:sticky xl:top-7 xl:h-[calc(100dvh-3.5rem)] xl:self-start xl:overflow-y-auto">
         {voice && !voice.installed && (
           <Notice tone="info">{voice.engine_name} is not installed yet. <Link href="/models/" className="text-ember underline">Download it on the Models page</Link> to use {voice.name}.</Notice>
         )}
+        {mismatch && (
+          <Notice tone="info">This script is in Tamil, but {voice?.name} speaks English. <span className="mt-2 flex flex-wrap gap-2">{tamilVoices.map((v) => <Button key={v.id} small onClick={() => set({ voice: v.id })}>Use {v.name}</Button>)}</span></Notice>
+        )}
+        {speaksTamil && (tunglish || before !== null) && (
+          <Notice tone="info">
+            {tunglish ? <>English letters are read as Tunglish, and English words stay English. Look at it in Tamil letters first if you want to check or correct a word.</> : <>This is what {voice?.name} will read. Correct any word that came out wrong.</>}
+            <span className="mt-2 flex flex-wrap gap-2">
+              {tunglish && <Button small onClick={toTamil} disabled={converting}>{converting && <Loader2 size={14} className="animate-spin" />}Show in Tamil letters</Button>}
+              {before !== null && <Button small onClick={() => { edit({ script: before }); setBefore(null); }}>Back to my text</Button>}
+            </span>
+          </Notice>
+        )}
         <div className="flex min-h-72 flex-1 flex-col rounded-xl border border-line bg-panel focus-within:border-edge">
           <input aria-label="Title" placeholder="Title (optional)" maxLength={120} value={title} onChange={(e) => edit({ title: e.target.value })} className="border-b border-line bg-transparent px-5 py-3 text-sm outline-none placeholder:text-soft" />
-          <textarea aria-label="Script" spellCheck placeholder="Write or paste your script here. Leave an empty line between paragraphs. Add [pause 1.5s] where you want a longer break." maxLength={LIMIT} value={script}
+          <textarea aria-label="Script" lang={speaksTamil ? "ta" : "en"} spellCheck placeholder={`${!speaksTamil ? "Write or paste your script here." : voice?.style === "modern" ? "Write in Tamil or in Tunglish, for example: Vanakkam makkale, innaiku oru semma topic pathi pesa porom." : "உங்கள் கதையை இங்கே எழுதுங்கள்."} Leave an empty line between paragraphs. Add [pause 1.5s] where you want a longer break.`} maxLength={LIMIT} value={script}
             onChange={(e) => edit({ script: e.target.value })} className="min-h-40 flex-1 resize-y xl:resize-none bg-transparent px-5 py-4 text-[1.05rem] leading-relaxed outline-none placeholder:text-soft" />
           <div className="flex flex-wrap gap-x-5 gap-y-1 border-t border-line px-5 py-2.5 text-xs tabular-nums text-soft">
             <span>{words.toLocaleString("en")} words</span><span>{script.length.toLocaleString("en")} characters</span>{words > 0 && <span>about {spoken(seconds)} of speech</span>}
@@ -84,7 +109,7 @@ export default function StudioPage() {
           {engine?.capabilities.variation && <Slider label="Variation" min={0} max={1} step={0.05} value={options.variation} show={options.variation < 0.35 ? "even" : options.variation > 0.65 ? "lively" : "normal"} onChange={(variation) => set({ variation })} />}
           <Slider label="Pause between sentences" min={0} max={1500} step={50} value={options.sentence_pause_ms} show={pause(options.sentence_pause_ms)} onChange={(v) => set({ sentence_pause_ms: v })} />
           <Slider label="Pause between paragraphs" min={0} max={3000} step={100} value={options.paragraph_pause_ms} show={pause(options.paragraph_pause_ms)} onChange={(v) => set({ paragraph_pause_ms: v })} />
-          <p className="text-xs text-soft">{engine?.name ?? "This engine"} has no pitch or emotion control. Punctuation shapes the delivery.</p>
+          <p className="text-xs text-soft">{engine?.name ?? "This engine"} has no pitch or emotion control. {speaksTamil ? "Commas and full stops shape the delivery; questions sound like statements." : "Punctuation shapes the delivery."}</p>
         </section>
         <section className="space-y-3">
           <h2 className="font-medium">Output</h2>

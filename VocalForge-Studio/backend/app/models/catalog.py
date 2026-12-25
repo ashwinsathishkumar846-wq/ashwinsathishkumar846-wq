@@ -26,6 +26,7 @@ class ModelInfo:
     downloads: tuple[Download, ...]
     files: dict[str, tuple[int, str]] = field(default_factory=dict)  # name: (size, SHA-256) after installation
     recommended: bool = False
+    bundled: bool = False  # comes with VocalForge instead of being downloaded
 
     @property
     def download_size(self) -> int:
@@ -59,4 +60,12 @@ MODELS = {m.id: m for m in (
         "model.onnx": (170604201, "5f72fbbc4105b008de8141049c0535b7a99a527ddb80fcbc0c0ac8a046997544"),
         "tokens.txt": (1440, "96026b19956133d23b7048c0e75466d061f31dea4e848315689259876b531376"),
     }),
+    ModelInfo("indic-tamil", "Indic-TTS Tamil", "v1 (ONNX)", "AI4Bharat, IIT Madras; ONNX conversion for VocalForge", "https://github.com/AI4Bharat/Indic-TTS", "Tamil from India: a female and a male speaker, in traditional and modern style. Reads Tamil script and Tunglish.", (), {
+        "LICENSE.txt": (1506, "56934edf1e324ccc9b9a2554404090ff147dc1858f59d2325ee0d7e765b85547"),
+        "tamil.json": (892, "84dc68132776dc77ce214a9ebd2f3a4c9255f3e2bb3e373b1177799eac31ae1c"),
+        "tamil.onnx": (85147484, "3caebf62fe6742dfa3f063380e9cf6acd8e3edac1b5510deadf4e1de1605b036"),
+        "tunglish.json": (916, "4f85468b1e4707047df5d20e7f8cda7e6dbf2128bbdbfd6c1e2c4045e2ba30e6"),
+        "tunglish_decoder.onnx": (7239568, "318d78a63ce2a25aa41616ee72611767560e6e0e4804513b0f259805978c9f55"),
+        "tunglish_encoder.onnx": (5076260, "09796daea023354ec00a775e4418599a1a89ada514254ba96394018b2b2d5cd5"),
+    }, bundled=True),
 )}

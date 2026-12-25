@@ -10,6 +10,9 @@ import numpy as np
 from .runtime import Model
 
 
+TEST_SENTENCE = {"en": "This is a short test of the installation.", "ta": "இது நிறுவலுக்கான ஒரு சிறிய சோதனை."}
+
+
 @dataclass(frozen=True)
 class Licence:
     name: str
@@ -30,6 +33,12 @@ class Voice:
     native_id: str | int = 0
     quality: str = ""  # a grade published by the model's authors, or empty
     note: str = ""
+    style: str = ""  # Tamil only: "traditional" (written, Thooya) or "modern" (as people talk)
+    hello: str = ""  # what the voice says when it is tried without a text
+
+    @property
+    def language(self) -> str:
+        return self.locale.partition("-")[0]
 
     @property
     def british_spelling(self) -> bool:

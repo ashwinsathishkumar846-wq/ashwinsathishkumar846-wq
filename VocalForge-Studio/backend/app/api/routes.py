@@ -23,9 +23,10 @@ from ..errors import VocalForgeError
 from ..models.catalog import MODELS
 from ..services import system_info
 from ..services.engine_manager import tune
-from ..services.jobs import Options, history_entry
+from ..services.jobs import Options, check_script, history_entry
+from ..text import tamil
 from ..text.chunker import chunk_script
-from .schemas import GenerateRequest, PreviewRequest, SettingsUpdate
+from .schemas import GenerateRequest, PreviewRequest, ScriptText, SettingsUpdate
 
 router = APIRouter(prefix="/api")
 _tuning = {"running": False, "message": "", "error": ""}
@@ -66,15 +67,22 @@ def voice_sample(voice_id: str):
     return FileResponse(path, media_type="audio/mpeg")
 
 
+@router.post("/tamil-script")
+def tamil_script(body: ScriptText):
+    """Tunglish in Tamil letters, so that the user can see and correct what the Tamil voices will read."""
+    return {"text": tamil.from_latin(body.text)}
+
+
 @router.post("/preview")
 def preview(body: PreviewRequest, request: Request):
     """Speaks a short text at once, without saving it."""
     manager = request.app.state.engines
     voice = manager.voice(body.voice)
-    text = body.text.strip() or f"Hello, my name is {voice.name}. This is how I sound when I read your script."
+    text = body.text.strip() or voice.hello or f"Hello, my name is {voice.name}. This is how I sound when I read your script."
+    check_script(text, voice)
     with manager.use(voice.engine, wait=False) as e:
         rate, out = e.sample_rate, []
-        for c in chunk_script(text, e.max_chars, british=voice.british_spelling):
+        for c in chunk_script(text, e.max_chars, british=voice.british_spelling, language=voice.language, style=voice.style):
             out += [prepare_piece(e.synthesize(c.text, voice, body.speed, body.variation), rate), silence(c.pause_ms, rate)]
     if not out or not sum(map(len, out)):
         raise VocalForgeError("There is nothing to speak in this text.", 422, "empty_script")
@@ -167,7 +175,7 @@ def open_output():
 def _model(request: Request, model_id: str) -> dict:
     m, manager, loaded = MODELS[model_id], request.app.state.models, request.app.state.engines.loaded()
     e = ENGINES[model_id](manager.folder(model_id))
-    return {"id": m.id, "name": m.name, "version": m.version, "publisher": m.publisher, "homepage": m.homepage, "summary": m.summary, "recommended": m.recommended,
+    return {"id": m.id, "name": m.name, "version": m.version, "publisher": m.publisher, "homepage": m.homepage, "summary": m.summary, "recommended": m.recommended, "bundled": m.bundled,
             "download_bytes": m.download_size, "disk_bytes": m.disk_size, "sources": [{"url": d.url, "sha256": d.sha256, "bytes": d.size} for d in m.downloads],
             "licence": as_dict(e.licence), "voices": len(e.voices()), "default": db.get_settings()["default_engine"] == m.id, "loaded": bool(loaded and loaded["engine"] == m.id), **manager.status(m.id)}
 

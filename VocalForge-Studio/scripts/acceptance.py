@@ -62,8 +62,10 @@ def main() -> int:
     check("Computer is recognised", system["ram_gb"] > 1, f"{system['os']}, {system['cpu']}, {system['physical_cores']} cores, {system['ram_gb']} GB, {system['active_backend']}, {system['active_threads']} threads")
     made = []
     text = (ROOT / "benchmarks/scripts/180_words.txt").read_text(encoding="utf-8")
-    for voice in ("kokoro:af_heart", "kokoro:am_michael", "kokoro:bf_emma", "kokoro:bm_george", "piper-vctk:p374", "melo-en:au"):
-        job = generate(port, voice, text if voice == "kokoro:af_heart" else "Good morning. The train to the coast leaves at nine, doesn't it?")
+    tamil = {"indic-tamil:female": "வணக்கம். இன்று 25 பேர் வந்தார்கள்.", "indic-tamil:male": "வணக்கம். இன்று 25 பேர் வந்தார்கள்.",
+             "indic-tamil:female-modern": "Vanakkam makkale! Office ku late ah ponen, romba tension.", "indic-tamil:male-modern": "Vanakkam makkale! Office ku late ah ponen, romba tension."}
+    for voice in ("kokoro:af_heart", "kokoro:am_michael", "kokoro:bf_emma", "kokoro:bm_george", "piper-vctk:p374", "melo-en:au", *tamil):
+        job = generate(port, voice, text if voice == "kokoro:af_heart" else tamil.get(voice) or "Good morning. The train to the coast leaves at nine, doesn't it?")
         made.append(job["job_id"])
         ok = job["state"] == "done" and api(port, f"/audio/{job['job_id']}?format=mp3")[:3] == b"ID3" and Path(job["result"]["mp3"]["path"]).is_file()
         check(f"{voice} speaks to MP3", ok, job["error"] or f"{job['result']['words']} words, {job['result']['audio_seconds']} s audio in {job['timings']['total_seconds']} s")

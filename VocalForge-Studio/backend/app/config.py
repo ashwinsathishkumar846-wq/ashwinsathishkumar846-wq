@@ -4,7 +4,7 @@ from __future__ import annotations
 import os
 from pathlib import Path
 
-VERSION = "1.0.0"
+VERSION = "1.1.0"
 ROOT = Path(os.environ.get("VOCALFORGE_HOME") or Path(__file__).resolve().parents[2])
 APP_ROOT = Path(__file__).resolve().parents[2]
 MODELS_DIR = ROOT / "models"
