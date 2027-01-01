@@ -1,0 +1,5 @@
+data/
+*.vcf
+*.csv
+.venv/
+__pycache__/
